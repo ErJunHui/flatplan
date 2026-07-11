@@ -1,0 +1,12 @@
+Read README.md in full — it is the source of truth for this project: architecture, tech stack, file structure, design tokens, formulas, and a phased implementation plan. Then skim HDB Resale Planner.dc.html: it's a working HTML prototype, a design reference, not code to copy. Its logic class (bottom of the file) is the authoritative reference implementation of every formula, API call, and dataset — port the math exactly. The template (top) defines the markup and inline styles — recreate them pixel-perfectly with Tailwind tokens. screenshots/ shows the intended look of each tab; check your work against them. Ignore support.js.
+
+Follow the README's phased plan in order, starting with Phase 1 (scaffold + theme). After each phase, stop so I can review before continuing. Write lib/finance.ts as pure functions and unit-test them against the worked examples before building UI on top.
+
+write the README's tokens into CLAUDE.md (palette, fonts, radii, motion curve)
+
+Tips for the sessions themselves:
+
+1) One phase per session/request. "Do phase 3" beats "build the app" — smaller diffs, easier review, and the README's phases are already scoped for this.
+2) Have it extract data first. Ask it to port the town dataset, MRT stations, and policy content from the prototype into lib/ files verbatim before building the tabs that use them.
+3) Point at the prototype when output drifts. "Compare your Tab 2 against screenshots/02-towns.png and the prototype's markup" is the fastest correction.
+4) Ask it to write the README's tokens into CLAUDE.md (palette, fonts, radii, motion curve) at the start, so every later session styles consistently without re-reading the handoff.

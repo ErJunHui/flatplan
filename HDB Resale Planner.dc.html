@@ -1,0 +1,1907 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    html, body { margin: 0; padding: 0; background: #F4F1EA; }
+    .leaflet-container { font-family: 'IBM Plex Sans', sans-serif; }
+    .px-pill { background: #1A1D1F; color: #FFF; font: 600 11px 'IBM Plex Sans', sans-serif; padding: 2px 7px; border-radius: 10px; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.35); display: inline-block; transform: translate(-50%, -50%); }
+    * { box-sizing: border-box; }
+    input[type="range"] { accent-color: #C8402F; }
+    input:focus, select:focus, button:focus { outline: 2px solid #C8402F33; outline-offset: 1px; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulseDot { 0%,100% { box-shadow: 0 0 0 0 rgba(200,64,47,.4); } 50% { box-shadow: 0 0 0 8px rgba(200,64,47,0); } }
+    @media print {
+      body { background: #FFF; }
+      body * { visibility: hidden; }
+      #print-summary, #print-summary * { visibility: visible; }
+      #print-summary { position: absolute !important; top: 0 !important; left: 0 !important; transform: none !important; width: 100% !important; max-height: none !important; overflow: visible !important; border-radius: 0 !important; box-shadow: none !important; }
+      #print-summary .no-print { display: none !important; }
+    }
+  </style>
+</helmet>
+
+<div style="min-height: 100vh; font-family: 'IBM Plex Sans', sans-serif; color: #1A1D1F; background: #F4F1EA; padding-bottom: 80px;">
+
+  <!-- ============ HEADER ============ -->
+  <header style="max-width: 1120px; margin: 0 auto; padding: 36px 28px 0;">
+    <div style="display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+      <div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 12px; height: 12px; background: {{ accent }}; border-radius: 2px;"></div>
+          <span style="font-size: 13px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: #6B6459;">HDB resale planner</span>
+        </div>
+        <h1 style="font-family: 'Instrument Serif', serif; font-weight: 400; font-size: 44px; margin: 10px 0 0; line-height: 1.05;">Flatplan</h1>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 10px;">
+        <div style="font-size: 13px; color: #6B6459; max-width: 340px; text-align: right;">First-timer couple · budget guide S$1.0M · figures indicative of mid-2026 resale market</div>
+        <button onClick="{{ openSummary }}" style="padding: 9px 16px; font-family: inherit; font-size: 13px; font-weight: 700; color: #FFF; background: #1A1D1F; border: none; border-radius: 9px; cursor: pointer;" style-hover="background: #33362F;">↗ Share summary</button>
+      </div>
+    </div>
+
+    <nav style="display: flex; gap: 6px; margin-top: 28px; border-bottom: 1px solid #DDD6C9; flex-wrap: wrap;">
+      <button onClick="{{ goPlan }}" style="border: none; background: none; cursor: pointer; font-family: inherit; font-size: 15px; font-weight: {{ tabPlanWeight }}; color: {{ tabPlanColor }}; padding: 12px 18px; border-bottom: 2px solid {{ tabPlanBorder }}; margin-bottom: -1px;">1 · Budget &amp; grants</button>
+      <button onClick="{{ goTowns }}" style="border: none; background: none; cursor: pointer; font-family: inherit; font-size: 15px; font-weight: {{ tabTownsWeight }}; color: {{ tabTownsColor }}; padding: 12px 18px; border-bottom: 2px solid {{ tabTownsBorder }}; margin-bottom: -1px;">2 · Town explorer</button>
+      <button onClick="{{ goShortlist }}" style="border: none; background: none; cursor: pointer; font-family: inherit; font-size: 15px; font-weight: {{ tabShortWeight }}; color: {{ tabShortColor }}; padding: 12px 18px; border-bottom: 2px solid {{ tabShortBorder }}; margin-bottom: -1px;">3 · My shortlist</button>
+      <button onClick="{{ goProcess }}" style="border: none; background: none; cursor: pointer; font-family: inherit; font-size: 15px; font-weight: {{ tabProcWeight }}; color: {{ tabProcColor }}; padding: 12px 18px; border-bottom: 2px solid {{ tabProcBorder }}; margin-bottom: -1px;">4 · The process</button>
+      <button onClick="{{ goPolicies }}" style="border: none; background: none; cursor: pointer; font-family: inherit; font-size: 15px; font-weight: {{ tabPolWeight }}; color: {{ tabPolColor }}; padding: 12px 18px; border-bottom: 2px solid {{ tabPolBorder }}; margin-bottom: -1px;">5 · Rules &amp; policies</button>
+    </nav>
+  </header>
+
+  <main style="max-width: 1120px; margin: 0 auto; padding: 28px;">
+
+    <!-- ============ TAB 1: PLAN ============ -->
+    <sc-if value="{{ showPlan }}" hint-placeholder-val="{{ true }}">
+      <div style="display: grid; grid-template-columns: 340px 1fr; gap: 24px; animation: fadeUp .4s ease both;">
+
+        <!-- Inputs column -->
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+          <div style="background: #FFFDF8; border: 1px solid #E5DECF; border-radius: 12px; padding: 22px;">
+            <div style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #6B6459; margin-bottom: 16px;">Your numbers</div>
+
+            <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Combined gross monthly income</label>
+            <input type="number" step="250" value="{{ inp.income }}" onChange="{{ onIncome }}" style="width: 100%; padding: 10px 12px; font-family: inherit; font-size: 15px; border: 1px solid #D8D0BF; border-radius: 8px; background: #FFF;">
+
+            <label style="display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px;">Monthly debt repayments (car, loans)</label>
+            <input type="number" step="100" value="{{ inp.debts }}" onChange="{{ onDebts }}" style="width: 100%; padding: 10px 12px; font-family: inherit; font-size: 15px; border: 1px solid #D8D0BF; border-radius: 8px; background: #FFF;">
+
+            <label style="display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px;">Cash savings for the purchase</label>
+            <input type="number" step="5000" value="{{ inp.cash }}" onChange="{{ onCash }}" style="width: 100%; padding: 10px 12px; font-family: inherit; font-size: 15px; border: 1px solid #D8D0BF; border-radius: 8px; background: #FFF;">
+
+            <label style="display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px;">Combined CPF OA balance</label>
+            <input type="number" step="5000" value="{{ inp.cpf }}" onChange="{{ onCpf }}" style="width: 100%; padding: 10px 12px; font-family: inherit; font-size: 15px; border: 1px solid #D8D0BF; border-radius: 8px; background: #FFF;">
+
+            <label style="display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px;">Flat type</label>
+            <select value="{{ inp.flatType }}" onChange="{{ onFlatType }}" style="width: 100%; padding: 10px 12px; font-family: inherit; font-size: 15px; border: 1px solid #D8D0BF; border-radius: 8px; background: #FFF;">
+              <option value="4">4-room</option>
+              <option value="5">5-room</option>
+              <option value="EA">Executive Apartment</option>
+              <option value="EM">Executive Maisonette</option>
+              <option value="J">Jumbo (adjoined)</option>
+            </select>
+
+            <label style="display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px;">Living near parents?</label>
+            <select value="{{ inp.parents }}" onChange="{{ onParents }}" style="width: 100%; padding: 10px 12px; font-family: inherit; font-size: 15px; border: 1px solid #D8D0BF; border-radius: 8px; background: #FFF;">
+              <option value="none">No / not planned</option>
+              <option value="near">Within 4 km of parents</option>
+              <option value="with">Living with parents</option>
+            </select>
+
+            <label style="display: block; font-size: 13px; font-weight: 600; margin: 16px 0 4px;">Loan tenure — {{ inp.tenure }} years</label>
+            <input type="range" min="10" max="30" step="1" value="{{ inp.tenure }}" onInput="{{ onTenure }}" style="width: 100%;">
+
+            <label style="display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px;">Bank rate assumption — {{ bankRateFmt }}%</label>
+            <input type="range" min="1.5" max="4.5" step="0.05" value="{{ inp.bankRate }}" onInput="{{ onBankRate }}" style="width: 100%;">
+          </div>
+
+          <div style="background: #1A1D1F; color: #F4F1EA; border-radius: 12px; padding: 22px;">
+            <div style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #A39C8E; margin-bottom: 12px;">Grants you likely qualify for</div>
+            <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-bottom: 1px solid #33362F;">
+              <span>Enhanced Housing Grant (EHG)</span><span style="font-weight: 600;">{{ ehgFmt }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-bottom: 1px solid #33362F;">
+              <span>CPF Family Grant</span><span style="font-weight: 600;">{{ familyGrantFmt }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-bottom: 1px solid #33362F;">
+              <span>Proximity Housing Grant</span><span style="font-weight: 600;">{{ phgFmt }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: baseline; padding-top: 14px;">
+              <span style="font-size: 14px;">Total grants</span>
+              <span style="font-family: 'Instrument Serif', serif; font-size: 32px; color: {{ accent }};">{{ grantsFmt }}</span>
+            </div>
+            <div style="font-size: 12px; color: #A39C8E; margin-top: 10px; line-height: 1.5;">EHG is income-tiered (avg over 12 months). Grants are credited to CPF and count toward your downpayment. Indicative — confirm via your HFE letter.</div>
+          </div>
+        </div>
+
+        <!-- Results column -->
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+
+          <div style="background: #FFFDF8; border: 1px solid #E5DECF; border-radius: 12px; padding: 26px;">
+            <div style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #6B6459;">Your estimated buying power</div>
+            <div style="display: flex; align-items: baseline; gap: 16px; margin-top: 8px; flex-wrap: wrap;">
+              <span style="font-family: 'Instrument Serif', serif; font-size: 64px; line-height: 1; color: {{ accent }};">{{ maxPriceFmt }}</span>
+              <span style="font-size: 14px; color: #6B6459;">max purchase price on the better route ({{ betterRoute }})</span>
+            </div>
+
+            <div style="display: flex; gap: 10px; align-items: center; margin-top: 16px; flex-wrap: wrap;">
+              <span style="font-size: 13px; font-weight: 600;">Plan against:</span>
+              <button onClick="{{ setBudgetAuto }}" style="padding: 8px 14px; font-family: inherit; font-size: 13px; font-weight: 600; border-radius: 8px; cursor: pointer; border: 1px solid {{ bAutoBorder }}; background: {{ bAutoBg }}; color: {{ bAutoColor }};">My buying power</button>
+              <button onClick="{{ setBudgetCustom }}" style="padding: 8px 14px; font-family: inherit; font-size: 13px; font-weight: 600; border-radius: 8px; cursor: pointer; border: 1px solid {{ bCustBorder }}; background: {{ bCustBg }}; color: {{ bCustColor }};">Custom cap</button>
+              <sc-if value="{{ budgetIsCustom }}" hint-placeholder-val="{{ false }}">
+                <input type="number" step="25000" value="{{ customBudget }}" onChange="{{ onCustomBudget }}" style="width: 140px; padding: 8px 12px; font-family: inherit; font-size: 14px; border: 1px solid #D8D0BF; border-radius: 8px; background: #FFF;">
+              </sc-if>
+              <span style="font-size: 12px; color: #6B6459;">drives the affordability dots, sale colors &amp; shortlist checks ({{ effBudgetFmt }})</span>
+            </div>
+
+            <!-- stacked funding bar -->
+            <div style="margin-top: 22px;">
+              <div style="display: flex; height: 34px; border-radius: 8px; overflow: hidden; border: 1px solid #E5DECF;">
+                <div style="width: {{ barLoanPct }}%; background: #1A1D1F; transition: width .6s cubic-bezier(.22,1,.36,1);"></div>
+                <div style="width: {{ barCpfPct }}%; background: #8C8474; transition: width .6s cubic-bezier(.22,1,.36,1);"></div>
+                <div style="width: {{ barCashPct }}%; background: #C9C0AD; transition: width .6s cubic-bezier(.22,1,.36,1);"></div>
+                <div style="width: {{ barGrantPct }}%; background: {{ accent }}; transition: width .6s cubic-bezier(.22,1,.36,1);"></div>
+              </div>
+              <div style="display: flex; gap: 18px; margin-top: 10px; font-size: 12px; color: #6B6459; flex-wrap: wrap;">
+                <span><span style="display: inline-block; width: 9px; height: 9px; background: #1A1D1F; border-radius: 2px; margin-right: 5px;"></span>Loan {{ loanUsedFmt }}</span>
+                <span><span style="display: inline-block; width: 9px; height: 9px; background: #8C8474; border-radius: 2px; margin-right: 5px;"></span>CPF OA {{ cpfFmt }}</span>
+                <span><span style="display: inline-block; width: 9px; height: 9px; background: #C9C0AD; border-radius: 2px; margin-right: 5px;"></span>Cash {{ cashFmt }}</span>
+                <span><span style="display: inline-block; width: 9px; height: 9px; background: {{ accent }}; border-radius: 2px; margin-right: 5px;"></span>Grants {{ grantsFmt }}</span>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 24px; margin-top: 20px; padding-top: 18px; border-top: 1px solid #EEE8DA; flex-wrap: wrap;">
+              <div><div style="font-size: 12px; color: #6B6459;">Buyer's stamp duty</div><div style="font-size: 18px; font-weight: 600;">{{ bsdFmt }}</div></div>
+              <div><div style="font-size: 12px; color: #6B6459;">Est. legal + valuation fees</div><div style="font-size: 18px; font-weight: 600;">~$3,300</div></div>
+              <div><div style="font-size: 12px; color: #6B6459;">Monthly repayment at max</div><div style="font-size: 18px; font-weight: 600;">{{ pmtAtMaxFmt }}</div></div>
+            </div>
+          </div>
+
+          <!-- HDB vs bank -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div style="background: #FFFDF8; border: 1px solid {{ hdbCardBorder }}; border-radius: 12px; padding: 22px; position: relative;">
+              <sc-if value="{{ hdbIsBetter }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; top: -10px; right: 14px; background: {{ accent }}; color: #FFF; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 4px 10px; border-radius: 20px;">Higher ceiling</div></sc-if>
+              <div style="font-size: 15px; font-weight: 700;">HDB loan</div>
+              <div style="font-size: 13px; color: #6B6459; margin-top: 2px;">2.6% concessionary · max 25 yrs · LTV 75%</div>
+              <div style="font-family: 'Instrument Serif', serif; font-size: 34px; margin-top: 14px;">{{ hdbMaxFmt }}</div>
+              <div style="font-size: 12px; color: #6B6459;">max price · repay {{ hdbPmtFmt }}/mo</div>
+              <ul style="margin: 14px 0 0; padding-left: 18px; font-size: 13px; color: #4A463E; line-height: 1.6;">
+                <li>Downpayment fully payable with CPF</li>
+                <li>Rate stable for decades; can refinance to bank later</li>
+                <li>Income ceiling $14,000/mo applies</li>
+              </ul>
+            </div>
+            <div style="background: #FFFDF8; border: 1px solid {{ bankCardBorder }}; border-radius: 12px; padding: 22px; position: relative;">
+              <sc-if value="{{ bankIsBetter }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; top: -10px; right: 14px; background: {{ accent }}; color: #FFF; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 4px 10px; border-radius: 20px;">Higher ceiling</div></sc-if>
+              <div style="font-size: 15px; font-weight: 700;">Bank loan</div>
+              <div style="font-size: 13px; color: #6B6459; margin-top: 2px;">{{ bankRateFmt }}% assumed · max 30 yrs · LTV 75%</div>
+              <div style="font-family: 'Instrument Serif', serif; font-size: 34px; margin-top: 14px;">{{ bankMaxFmt }}</div>
+              <div style="font-size: 12px; color: #6B6459;">max price · repay {{ bankPmtFmt }}/mo</div>
+              <ul style="margin: 14px 0 0; padding-left: 18px; font-size: 13px; color: #4A463E; line-height: 1.6;">
+                <li>Min 5% of price in cash ({{ bankCashMinFmt }})</li>
+                <li>Rates float after lock-in — stress-test at 4%+</li>
+                <li>No income ceiling; cannot switch to HDB loan later</li>
+              </ul>
+            </div>
+          </div>
+
+          <div style="background: #FFFDF8; border: 1px solid #E5DECF; border-radius: 12px; padding: 22px;">
+            <div style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #6B6459;">CPF accrued interest — the hidden cost when you sell</div>
+            <div style="display: grid; grid-template-columns: 230px 1fr; gap: 24px; margin-top: 16px;">
+              <div>
+                <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px;">If you sell after — {{ cpfYears }} years</label>
+                <input type="range" min="1" max="35" step="1" value="{{ cpfYears }}" onInput="{{ onCpfYears }}" style="width: 100%;">
+                <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; margin-top: 12px; cursor: pointer;"><input type="checkbox" checked="{{ cpfPay }}" onChange="{{ onCpfPay }}"> Monthly instalments paid from CPF</label>
+              </div>
+              <div style="display: flex; gap: 26px; flex-wrap: wrap;">
+                <div><div style="font-size: 12px; color: #6B6459;">CPF + grants at purchase</div><div style="font-size: 18px; font-weight: 600;">{{ cpfLumpFmt }}</div></div>
+                <sc-if value="{{ cpfPay }}" hint-placeholder-val="{{ false }}">
+                  <div><div style="font-size: 12px; color: #6B6459;">Instalments over {{ cpfYears }} yrs</div><div style="font-size: 18px; font-weight: 600;">{{ cpfInstFmt }}</div></div>
+                </sc-if>
+                <div><div style="font-size: 12px; color: #6B6459;">Accrued interest @ 2.5%</div><div style="font-size: 18px; font-weight: 700; color: {{ accent }};">{{ cpfAccruedFmt }}</div></div>
+                <div><div style="font-size: 12px; color: #6B6459;">Total refund to CPF on sale</div><div style="font-size: 18px; font-weight: 700;">{{ cpfRefundFmt }}</div></div>
+              </div>
+            </div>
+            <div style="font-size: 12px; color: #6B6459; line-height: 1.6; margin-top: 14px;">Every CPF dollar used (including grants) must be refunded to your CPF with 2.5% compounded interest when you sell. It's still your money — but it comes out of the sale proceeds before cash, so it shrinks what you walk away with for the next purchase. Instalment estimate uses your monthly repayment at max buying power.</div>
+          </div>
+
+          <div style="background: #FFFDF8; border: 1px solid #E5DECF; border-radius: 12px; padding: 22px;">
+            <div style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #6B6459;">Monthly cashflow after keys</div>
+            <div style="font-size: 13px; color: #6B6459; margin-top: 4px;">Modelled at your {{ effBudgetFmt }} planning cap, {{ betterRoute }}.</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 16px;">
+              <div>
+                <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 7px 0; border-bottom: 1px solid #EEE8DA;"><span style="color: #6B6459;">Mortgage repayment</span><span style="font-weight: 600;">{{ cfPmtFmt }}</span></div>
+                <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 7px 0; border-bottom: 1px solid #EEE8DA;"><span style="color: #6B6459;">S&amp;CC (town council)</span><span style="font-weight: 600;">{{ cfSccFmt }}</span></div>
+                <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 7px 0; border-bottom: 1px solid #EEE8DA;"><span style="color: #6B6459;">Utilities (est.)</span><span style="font-weight: 600;">{{ cfUtilFmt }}</span></div>
+                <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 7px 0; border-bottom: 1px solid #EEE8DA;"><span style="color: #6B6459;">Property tax (owner-occupied)</span><span style="font-weight: 600;">{{ cfTaxFmt }}</span></div>
+                <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 7px 0; border-bottom: 1px solid #EEE8DA;"><span style="color: #6B6459;">HPS + fire insurance (est.)</span><span style="font-weight: 600;">{{ cfInsFmt }}</span></div>
+                <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 9px 0;"><span style="font-weight: 700;">Total housing cost</span><span style="font-weight: 700;">{{ cfTotalFmt }}</span></div>
+              </div>
+              <div>
+                <div style="background: #EFE9DC; border-radius: 10px; padding: 14px 16px;">
+                  <div style="font-size: 12px; color: #6B6459;">Housing as share of gross income</div>
+                  <div style="font-family: 'Instrument Serif', serif; font-size: 34px; color: {{ cfPctColor }};">{{ cfPctFmt }}</div>
+                  <div style="height: 8px; background: #DDD6C9; border-radius: 4px; overflow: hidden; margin-top: 6px;"><div style="height: 100%; width: {{ cfPctBar }}%; background: {{ cfPctColor }}; border-radius: 4px; transition: width .5s cubic-bezier(.22,1,.36,1);"></div></div>
+                </div>
+                <div style="font-size: 13px; color: #4A463E; line-height: 1.65; margin-top: 12px;">Your monthly CPF OA inflow (~{{ cfOaFmt }}) covers {{ cfCoverPct }} of the mortgage — estimated <strong>{{ cfCashOutFmt }}/mo out of take-home cash</strong> for everything else.</div>
+              </div>
+            </div>
+            <div style="font-size: 11px; color: #8C8474; line-height: 1.5; margin-top: 12px;">Assumes both salaries at CPF rates (OA allocation ≈ 23% up to the $8k wage ceiling), typical S&amp;CC after rebates, and average utilities for the flat size. Aircon-heavy households run higher.</div>
+          </div>
+
+          <div style="background: #EFE9DC; border-radius: 12px; padding: 18px 22px; font-size: 13px; color: #4A463E; line-height: 1.65;">
+            <strong>Worth knowing:</strong> MSR caps your mortgage at 30% of gross income and TDSR at 55% including other debts — whichever binds first. Any amount paid above the flat's official valuation (COV) must be in cash. If the remaining lease doesn't cover the youngest buyer to age 95, CPF usage and LTV are pro-rated — that's why very old flats strain financing.
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ============ TAB 2: TOWNS ============ -->
+    <sc-if value="{{ showTowns }}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: 300px 1fr; gap: 24px; animation: fadeUp .4s ease both;">
+
+        <div style="background: #FFFDF8; border: 1px solid #E5DECF; border-radius: 12px; padding: 22px; align-self: start; position: sticky; top: 20px;">
+          <div style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #6B6459; margin-bottom: 4px;">What matters to you?</div>
+          <div style="font-size: 13px; color: #6B6459; margin-bottom: 18px;">Drag the sliders — towns re-rank live.</div>
+
+          <label style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px;"><span>Price value</span><span style="color: {{ accent }};">{{ w.value }}</span></label>
+          <input type="range" min="0" max="100" value="{{ w.value }}" onInput="{{ onWValue }}" style="width: 100%; margin-bottom: 14px;">
+          <label style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px;"><span>MRT &amp; commute</span><span style="color: {{ accent }};">{{ w.mrt }}</span></label>
+          <input type="range" min="0" max="100" value="{{ w.mrt }}" onInput="{{ onWMrt }}" style="width: 100%; margin-bottom: 14px;">
+          <label style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px;"><span>Lease runway</span><span style="color: {{ accent }};">{{ w.lease }}</span></label>
+          <input type="range" min="0" max="100" value="{{ w.lease }}" onInput="{{ onWLease }}" style="width: 100%; margin-bottom: 14px;">
+          <label style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px;"><span>Primary schools</span><span style="color: {{ accent }};">{{ w.schools }}</span></label>
+          <input type="range" min="0" max="100" value="{{ w.schools }}" onInput="{{ onWSchools }}" style="width: 100%; margin-bottom: 14px;">
+          <label style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px;"><span>Hawkers, parks, daily life</span><span style="color: {{ accent }};">{{ w.amenities }}</span></label>
+          <input type="range" min="0" max="100" value="{{ w.amenities }}" onInput="{{ onWAmenities }}" style="width: 100%; margin-bottom: 14px;">
+          <label style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px;"><span>Future growth &amp; new lines</span><span style="color: {{ accent }};">{{ w.growth }}</span></label>
+      <input type="range" min="0" max="100" value="{{ w.growth }}" onInput="{{ onWGrowth }}" style="width: 100%; margin-bottom: 18px;">
+
+          <div style="border-top: 1px solid #EEE8DA; padding-top: 14px;">
+            <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Comparing prices for</label>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <sc-for list="{{ ftBtns }}" as="b" hint-placeholder-count="5">
+                <button onClick="{{ b.pick }}" style="padding: 8px 11px; font-family: inherit; font-size: 12.5px; font-weight: 600; border-radius: 8px; cursor: pointer; border: 1px solid {{ b.border }}; background: {{ b.bg }}; color: {{ b.color }};">{{ b.label }}</button>
+              </sc-for>
+            </div>
+            <sc-if value="{{ thinMarket }}" hint-placeholder-val="{{ false }}">
+              <div style="font-size: 12px; color: #B07A1F; margin-top: 10px; line-height: 1.55;">{{ thinNote }}</div>
+            </sc-if>
+            <div style="font-size: 12px; color: #6B6459; margin-top: 12px; line-height: 1.5;">Dot = within your {{ effBudgetFmt }} budget cap. Medians are indicative of recent transactions; individual blocks vary a lot.</div>
+          </div>
+        </div>
+
+        <!-- animated ranked list -->
+        <div style="position: relative; height: {{ rankListHeight }}px;">
+          <sc-for list="{{ rankedTowns }}" as="t" hint-placeholder-count="6">
+            <div style="position: absolute; left: 0; right: 0; top: 0; transform: translateY({{ t.y }}px); transition: transform .55s cubic-bezier(.22,1,.36,1); height: 96px;">
+              <div onClick="{{ t.openTx }}" title="View recent actual sales" style="background: #FFFDF8; border: 1px solid #E5DECF; border-radius: 12px; padding: 14px 18px; height: 86px; display: flex; align-items: center; gap: 16px; cursor: pointer;" style-hover="border-color: #B4AC9C; box-shadow: 0 2px 10px rgba(26,29,31,.06);">
+                <div style="font-family: 'Instrument Serif', serif; font-size: 26px; width: 34px; color: #B4AC9C; text-align: center;">{{ t.rank }}</div>
+                <div style="width: 210px; min-width: 150px;">
+                  <div style="display: flex; align-items: center; gap: 7px;">
+                    <span style="font-size: 16px; font-weight: 700;">{{ t.name }}</span>
+                    <sc-if value="{{ t.affordable }}" hint-placeholder-val="{{ false }}"><span title="Within your buying power" style="width: 8px; height: 8px; border-radius: 50%; background: #2E7D46; display: inline-block;"></span></sc-if>
+                  </div>
+                  <div style="font-size: 12px; color: #6B6459;">{{ t.region }} · ~{{ t.commute }} min to town</div>
+                </div>
+                <div style="width: 120px;">
+                  <div style="font-size: 16px; font-weight: 600; color: {{ t.priceColor }};">{{ t.priceFmt }}</div>
+                  <div style="font-size: 11px; color: #6B6459;">median {{ flatLabel }}</div>
+                  <div style="font-size: 11px; color: #8C8474;">~{{ t.psmFmt }}/sqm</div>
+                </div>
+                <div style="flex: 1; min-width: 140px;">
+                  <div style="height: 8px; background: #EEE8DA; border-radius: 4px; overflow: hidden;">
+                    <div style="height: 100%; width: {{ t.scorePct }}%; background: {{ accent }}; border-radius: 4px; transition: width .55s cubic-bezier(.22,1,.36,1);"></div>
+                  </div>
+                  <div style="font-size: 12px; color: #6B6459; margin-top: 6px;">{{ t.note }}</div>
+                </div>
+                <div style="width: 72px; text-align: right;">
+                  <div style="font-family: 'Instrument Serif', serif; font-size: 28px; line-height: 1;">{{ t.score }}</div>
+                  <div style="font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #8C8474; margin-top: 5px;">sales ›</div>
+                </div>
+                <button onClick="{{ t.cmpToggle }}" title="Add to side-by-side comparison" style="width: 32px; height: 32px; border-radius: 50%; border: 1px solid {{ t.cmpBorder }}; background: {{ t.cmpBg }}; color: {{ t.cmpColor }}; font-size: 15px; font-weight: 700; cursor: pointer; flex-shrink: 0; line-height: 1;">{{ t.cmpIcon }}</button>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <sc-if value="{{ hasMissingTowns }}" hint-placeholder-val="{{ false }}">
+        <div style="margin: 14px 0 0 324px; font-size: 12px; color: #8C8474; line-height: 1.6;">No real {{ flatLabel }} stock in: {{ missingTownNames }} — hidden for this flat type.</div>
+      </sc-if>
+      <!-- compare bar -->
+      <sc-if value="{{ cmpBarShow }}" hint-placeholder-val="{{ false }}">
+        <div style="position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #1A1D1F; color: #F4F1EA; border-radius: 14px; padding: 10px 14px; display: flex; gap: 10px; align-items: center; z-index: 45; box-shadow: 0 8px 30px rgba(0,0,0,.25); flex-wrap: wrap; max-width: 92vw;">
+          <sc-for list="{{ cmpChips }}" as="c" hint-placeholder-count="2">
+            <span style="display: flex; align-items: center; gap: 6px; background: #33362F; border-radius: 20px; padding: 5px 6px 5px 12px; font-size: 13px; font-weight: 600;">{{ c.name }}<button onClick="{{ c.remove }}" style="border: none; background: #4A4E45; color: #F4F1EA; width: 18px; height: 18px; border-radius: 50%; font-size: 11px; cursor: pointer; line-height: 1;">×</button></span>
+          </sc-for>
+          <button onClick="{{ openCompare }}" style="padding: 8px 16px; font-family: inherit; font-size: 13px; font-weight: 700; color: #1A1D1F; background: {{ accent }}; color: #FFF; border: none; border-radius: 9px; cursor: pointer;">Compare {{ cmpCount }} →</button>
+        </div>
+      </sc-if>
+
+      <!-- compare overlay -->
+      <sc-if value="{{ cmpOpen }}" hint-placeholder-val="{{ false }}">
+        <div onClick="{{ closeCompare }}" style="position: fixed; inset: 0; background: rgba(26,29,31,.45); z-index: 60;"></div>
+        <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(1020px, 94vw); max-height: 86vh; overflow-y: auto; background: #FFFDF8; border-radius: 16px; z-index: 61; padding: 28px 30px; box-shadow: 0 24px 70px rgba(0,0,0,.3);">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
+            <div>
+              <div style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #6B6459;">Side by side</div>
+              <div style="font-family: 'Instrument Serif', serif; font-size: 30px; margin-top: 4px;">Town comparison — {{ flatLabel }}</div>
+              <div style="font-size: 13px; color: #6B6459;">Highlighted figures are the best of the towns compared.</div>
+            </div>
+            <button onClick="{{ closeCompare }}" style="border: 1px solid #D8D0BF; background: none; color: #6B6459; border-radius: 8px; width: 34px; height: 34px; font-size: 16px; cursor: pointer;">×</button>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat({{ cmpCount }}, 1fr); gap: 14px;">
+            <sc-for list="{{ cmpCols }}" as="c" hint-placeholder-count="2">
+              <div style="border: 1px solid #E5DECF; border-radius: 12px; padding: 18px;">
+                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                  <div style="font-size: 17px; font-weight: 700;">{{ c.name }}</div>
+                  <div style="font-family: 'Instrument Serif', serif; font-size: 30px; color: {{ c.scoreC }};">{{ c.score }}</div>
+                </div>
+                <div style="font-size: 12px; color: #6B6459; margin-bottom: 10px;">{{ c.region }} · weighted score</div>
+                <div style="display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #EEE8DA; font-size: 13px;"><span style="color: #6B6459;">Median price</span><span style="font-weight: {{ c.priceW }}; color: {{ c.priceC }};">{{ c.priceFmt }}</span></div>
+                <div style="display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #EEE8DA; font-size: 13px;"><span style="color: #6B6459;">Vs your cap</span><span style="font-weight: 600; color: {{ c.affordC }};">{{ c.affordLabel }}</span></div>
+                <div style="display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #EEE8DA; font-size: 13px;"><span style="color: #6B6459;">Typical lease left</span><span style="font-weight: {{ c.leaseW }}; color: {{ c.leaseC }};">{{ c.lease }} yrs</span></div>
+                <div style="display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #EEE8DA; font-size: 13px;"><span style="color: #6B6459;">Commute to town</span><span style="font-weight: {{ c.commuteW }}; color: {{ c.commuteC }};">~{{ c.commute }} min</span></div>
+                <div style="display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #EEE8DA; font-size: 13px;"><span style="color: #6B6459;">MRT coverage</span><span style="font-weight: {{ c.mrtW }}; color: {{ c.mrtC }};">{{ c.mrt }}/10</span></div>
+                <div style="display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #EEE8DA; font-size: 13px;"><span style="color: #6B6459;">Primary schools</span><span style="font-weight: {{ c.schoolsW }}; color: {{ c.schoolsC }};">{{ c.schools }}/10</span></div>
+                <div style="display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #EEE8DA; font-size: 13px;"><span style="color: #6B6459;">Daily amenities</span><span style="font-weight: {{ c.amenW }}; color: {{ c.amenC }};">{{ c.amenities }}/10</span></div>
+                <div style="display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #EEE8DA; font-size: 13px;"><span style="color: #6B6459;">Future growth</span><span style="font-weight: {{ c.growthW }}; color: {{ c.growthC }};">{{ c.growth }}/10</span></div>
+                <div style="font-size: 12px; color: #6B6459; line-height: 1.5; padding-top: 10px; border-top: 1px solid #EEE8DA;">{{ c.note }}</div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- transactions drawer -->
+      <sc-if value="{{ txOpen }}" hint-placeholder-val="{{ false }}">
+        <div onClick="{{ closeTx }}" style="position: fixed; inset: 0; background: rgba(26,29,31,.35); z-index: 50;"></div>
+        <div style="position: fixed; top: 0; right: 0; bottom: 0; width: {{ drawerWidth }}; max-width: 96vw; background: #FFFDF8; z-index: 51; box-shadow: -12px 0 40px rgba(0,0,0,.18); padding: 26px 28px; overflow-y: auto; animation: fadeUp .3s ease both; transition: width .35s cubic-bezier(.22,1,.36,1);">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div>
+              <div style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #6B6459;">Recent actual sales</div>
+              <div style="font-family: 'Instrument Serif', serif; font-size: 30px; margin-top: 4px;">{{ txTown }}</div>
+              <div style="font-size: 13px; color: #6B6459;">{{ txFlatLabel }} · registered transactions, newest first</div>
+            </div>
+            <button onClick="{{ closeTx }}" style="border: 1px solid #D8D0BF; background: none; color: #6B6459; border-radius: 8px; width: 34px; height: 34px; font-size: 16px; cursor: pointer;">×</button>
+          </div>
+
+          <sc-if value="{{ txLoading }}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 40px 0; text-align: center; color: #6B6459; font-size: 14px;">Fetching live data from data.gov.sg…</div>
+          </sc-if>
+
+          <sc-if value="{{ txHasError }}" hint-placeholder-val="{{ false }}">
+            <div style="margin-top: 24px; background: #F6E3DE; border-radius: 10px; padding: 16px; font-size: 13px; color: #B0543F; line-height: 1.6;">Couldn't reach data.gov.sg right now — check your connection and try again. The indicative medians in the list remain usable.</div>
+          </sc-if>
+
+          <sc-if value="{{ txNoData }}" hint-placeholder-val="{{ false }}">
+            <div style="margin-top: 24px; background: #EFE9DC; border-radius: 10px; padding: 16px; font-size: 13px; color: #4A463E; line-height: 1.6;">No registered {{ txFlatLabel }} sales found in {{ txTown }} recently — this flat type barely exists here. Try another town or flat type.</div>
+          </sc-if>
+
+          <sc-if value="{{ txReady }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; gap: 24px; align-items: baseline; margin-top: 20px; padding: 16px 18px; background: #1A1D1F; border-radius: 12px;">
+              <div>
+                <div style="font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #A39C8E;">Live median</div>
+                <div style="font-family: 'Instrument Serif', serif; font-size: 34px; color: {{ accent }};">{{ txMedianFmt }}</div>
+              </div>
+              <div>
+                <div style="font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #A39C8E;">Median $/sqm</div>
+                <div style="font-family: 'Instrument Serif', serif; font-size: 34px; color: #F4F1EA;">{{ txPsmFmt }}</div>
+              </div>
+              <div style="font-size: 12px; color: #A39C8E; line-height: 1.5;">{{ txCountLabel }}<br>{{ txVsNote }}</div>
+            </div>
+
+            <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 12px;">
+              <span style="font-size: 12px; font-weight: 600; color: #6B6459;">Size</span>
+              <sc-for list="{{ sizeBtns }}" as="b" hint-placeholder-count="5">
+                <button onClick="{{ b.pick }}" style="padding: 6px 11px; font-family: inherit; font-size: 12px; font-weight: 600; border-radius: 20px; cursor: pointer; border: 1px solid {{ b.border }}; background: {{ b.bg }}; color: {{ b.color }};">{{ b.label }}</button>
+              </sc-for>
+            </div>
+            <sc-if value="{{ sizeEmptyShow }}" hint-placeholder-val="{{ false }}">
+              <div style="margin-top: 10px; background: #EFE9DC; border-radius: 10px; padding: 12px 14px; font-size: 12.5px; color: #4A463E; line-height: 1.5;">None of the recent sales fall in this size range — the stats above show all sizes instead.</div>
+            </sc-if>
+
+            <!-- price trend -->
+            <div style="margin-top: 14px; background: #FFFDF8; border: 1px solid #E5DECF; border-radius: 12px; padding: 16px 18px;">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;">
+                <div style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #6B6459;">Price trend — last 3 years</div>
+                <div style="font-size: 14px; font-weight: 700; color: {{ trendChangeColor }};">{{ trendChangeFmt }}</div>
+              </div>
+              <sc-if value="{{ trendLoading }}" hint-placeholder-val="{{ false }}">
+                <div style="font-size: 13px; color: #6B6459; margin-top: 10px;">Loading 3 years of transactions…</div>
+              </sc-if>
+              <sc-if value="{{ trendReady }}" hint-placeholder-val="{{ false }}">
+                <svg viewBox="0 0 400 120" style="width: 100%; height: auto; display: block; margin-top: 10px;">
+                  <path d="{{ trendArea }}" fill="#C8402F18"></path>
+                  <polyline points="{{ trendPts }}" fill="none" stroke="{{ accent }}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></polyline>
+                </svg>
+                <div style="display: flex; justify-content: space-between; font-size: 11px; color: #8C8474; margin-top: 6px; gap: 8px; flex-wrap: wrap;">
+                  <span>{{ trendFromLabel }}</span>
+                  <span>monthly medians, 3-mo smoothed · {{ trendLoFmt }}–{{ trendHiFmt }}</span>
+                  <span>{{ trendToLabel }}</span>
+                </div>
+              </sc-if>
+              <sc-if value="{{ trendThin }}" hint-placeholder-val="{{ false }}">
+                <div style="font-size: 13px; color: #6B6459; margin-top: 10px;">Not enough transactions in this town for a reliable trend line.</div>
+              </sc-if>
+            </div>
+
+            <!-- lease decay -->
+            <div style="margin-top: 14px; background: #FFFDF8; border: 1px solid #E5DECF; border-radius: 12px; padding: 16px 18px;">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;">
+                <div style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #6B6459;">Lease decay — $/sqm by lease left</div>
+                <div style="font-size: 12px; color: #8C8474;">{{ leaseN }}</div>
+              </div>
+              <sc-if value="{{ trendLoading }}" hint-placeholder-val="{{ false }}">
+                <div style="font-size: 13px; color: #6B6459; margin-top: 10px;">Analysing 3 years of sales…</div>
+              </sc-if>
+              <sc-if value="{{ leaseReady }}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 7px; margin-top: 12px;">
+                  <sc-for list="{{ leaseBars }}" as="b" hint-placeholder-count="4">
+                    <div style="display: grid; grid-template-columns: 70px 1fr 110px; gap: 10px; align-items: center;">
+                      <div style="font-size: 12px; font-weight: 600; color: #4A463E;">{{ b.label }}</div>
+                      <div style="height: 14px; background: #EEE8DA; border-radius: 4px; overflow: hidden;"><div style="height: 100%; width: {{ b.pct }}%; background: {{ accent }}; border-radius: 4px; transition: width .5s cubic-bezier(.22,1,.36,1);"></div></div>
+                      <div style="font-size: 12px; text-align: right; white-space: nowrap;"><strong>{{ b.psmFmt }}</strong> <span style="color: #8C8474;">· {{ b.n }}</span></div>
+                    </div>
+                  </sc-for>
+                </div>
+                <div style="font-size: 13px; color: #4A463E; line-height: 1.6; margin-top: 12px;">{{ leaseImpact }}</div>
+              </sc-if>
+              <sc-if value="{{ leaseThin }}" hint-placeholder-val="{{ false }}">
+                <div style="font-size: 13px; color: #6B6459; margin-top: 10px;">Not enough sales across different lease ages here to chart decay for this flat type.</div>
+              </sc-if>
+            </div>
+
+            <!-- storey breakdown -->
+            <div style="margin-top: 14px; background: #FFFDF8; border: 1px solid #E5DECF; border-radius: 12px; padding: 16px 18px;">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;">
+                <div style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #6B6459;">Price by storey</div>
+                <div style="font-size: 12px; color: #8C8474;">vs all storeys, $/sqm</div>
+              </div>
+              <sc-if value="{{ trendLoading }}" hint-placeholder-val="{{ false }}">
+                <div style="font-size: 13px; color: #6B6459; margin-top: 10px;">Analysing 3 years of sales…</div>
+              </sc-if>
+              <sc-if value="{{ storeyReady }}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 7px; margin-top: 12px;">
+                  <sc-for list="{{ storeyBars }}" as="b" hint-placeholder-count="4">
+                    <div style="display: grid; grid-template-columns: 70px 1fr 150px; gap: 10px; align-items: center;">
+                      <div style="font-size: 12px; font-weight: 600; color: #4A463E;">{{ b.label }}</div>
+                      <div style="height: 14px; background: #EEE8DA; border-radius: 4px; overflow: hidden;"><div style="height: 100%; width: {{ b.pct }}%; background: #8C8474; border-radius: 4px; transition: width .5s cubic-bezier(.22,1,.36,1);"></div></div>
+                      <div style="font-size: 12px; text-align: right; white-space: nowrap;"><strong>{{ b.priceFmt }}</strong> <span style="font-weight: 700; color: {{ b.deltaColor }};">{{ b.delta }}</span> <span style="color: #8C8474;">· {{ b.n }}</span></div>
+                    </div>
+                  </sc-for>
+                </div>
+                <div style="font-size: 12px; color: #6B6459; line-height: 1.55; margin-top: 10px;">Median sale price per storey band over 3 years. The % is that band's $/sqm premium or discount vs the town's overall median.</div>
+              </sc-if>
+              <sc-if value="{{ storeyThin }}" hint-placeholder-val="{{ false }}">
+                <div style="font-size: 13px; color: #6B6459; margin-top: 10px;">Not enough sales across storey bands here for a breakdown.</div>
+              </sc-if>
+            </div>
+
+            <!-- COV & offer helper -->
+            <div style="margin-top: 14px; background: #EFE9DC; border-radius: 12px; padding: 16px 18px;">
+              <div style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #6B6459;">COV &amp; offer helper</div>
+              <div style="display: flex; gap: 12px; align-items: flex-end; margin-top: 10px; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 170px;">
+                  <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Asking price you're negotiating</label>
+                  <input type="number" step="10000" value="{{ covAsk }}" onChange="{{ onCovAsk }}" placeholder="e.g. 788000" style="width: 100%; padding: 10px 12px; font-family: inherit; font-size: 15px; border: 1px solid #D8D0BF; border-radius: 8px; background: #FFF;">
+                </div>
+                <sc-if value="{{ covReady }}" hint-placeholder-val="{{ false }}">
+                  <div style="min-width: 120px;">
+                    <div style="font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #6B6459;">vs recent comps</div>
+                    <div style="font-size: 20px; font-weight: 700; color: {{ covDeltaColor }};">{{ covDeltaFmt }}</div>
+                  </div>
+                  <div style="min-width: 140px;">
+                    <div style="font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #6B6459;">Likely COV cash</div>
+                    <div style="font-size: 20px; font-weight: 700; color: {{ covCashColor }};">{{ covCashFmt }}</div>
+                  </div>
+                </sc-if>
+              </div>
+              <sc-if value="{{ covReady }}" hint-placeholder-val="{{ false }}">
+                <div style="font-size: 13px; color: #4A463E; line-height: 1.6; margin-top: 10px;">{{ covTip }}</div>
+              </sc-if>
+              <div style="font-size: 11px; color: #8C8474; line-height: 1.5; margin-top: 8px;">HDB's valuation usually lands near recent comparable sales — here, the {{ txMedianFmt }} live median. Anything you pay above valuation (COV) must be cash, on top of your downpayment. Valuation is only confirmed after you get the OTP, so negotiate with these comps in hand.</div>
+            </div>
+
+            <div style="margin-top: 16px;">
+              <div style="position: relative;">
+                <div ref="{{ mapRef }}" style="height: {{ mapHeight }}; border-radius: 12px; border: 1px solid #E5DECF; overflow: hidden; z-index: 0; background: #EFE9DC; transition: height .35s cubic-bezier(.22,1,.36,1);"></div>
+                <div style="position: absolute; top: 10px; right: 10px; z-index: 400; display: flex; gap: 8px;">
+                  <button onClick="{{ toggleHeat }}" style="padding: 7px 12px; font-family: inherit; font-size: 12px; font-weight: 700; color: {{ heatBtnColor }}; background: {{ heatBtnBg }}; border: 1px solid #B4AC9C; border-radius: 8px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.15);">{{ heatLabel }}</button>
+                  <button onClick="{{ toggleMapSize }}" style="padding: 7px 12px; font-family: inherit; font-size: 12px; font-weight: 700; color: #1A1D1F; background: #FFFDF8; border: 1px solid #B4AC9C; border-radius: 8px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.15);">{{ mapSizeLabel }}</button>
+                </div>
+              </div>
+              <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 11px; color: #4A463E; align-items: center;">
+                <span><span style="display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #2E7D46; margin-right: 4px;"></span>≤ $700k</span>
+                <span><span style="display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #B07A1F; margin-right: 4px;"></span>$700–850k</span>
+                <span><span style="display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #C8402F; margin-right: 4px;"></span>$850k–1M</span>
+                <span><span style="display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #1A1D1F; margin-right: 4px;"></span>&gt; $1M</span>
+                <span style="color: #8C8474; margin-left: auto;">{{ geoStatus }}</span>
+              </div>
+            </div>
+
+            <div style="margin-top: 18px; display: flex; flex-direction: column;">
+              <sc-for list="{{ txRows }}" as="r" hint-placeholder-count="5">
+                <div style="display: flex; justify-content: space-between; gap: 12px; padding: 11px 2px; border-bottom: 1px solid #EEE8DA;">
+                  <div style="min-width: 0;">
+                    <div style="font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ r.addr }}</div>
+                    <div style="font-size: 12px; color: #6B6459;">{{ r.month }} · storey {{ r.storey }} · {{ r.sqm }} sqm · {{ r.leaseLeft }} lease{{ r.modelNote }}</div>
+                    <div style="font-size: 12px; color: #2E6E7D; font-weight: 600;">{{ r.mrt }}</div>
+                  </div>
+                  <div style="text-align: right; flex-shrink: 0;">
+                    <div style="font-size: 14px; font-weight: 700; white-space: nowrap; color: {{ r.priceColor }};">{{ r.priceFmt }}</div>
+                    <div style="font-size: 11px; color: #8C8474; white-space: nowrap;">{{ r.psmFmt }}</div>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+
+          <div style="font-size: 11px; color: #8C8474; margin-top: 16px; line-height: 1.5;">Source: HDB resale transactions via data.gov.sg. Prices shown are actual registered sale prices, not asking prices. Red = above your budget cap.</div>
+        </div>
+      </sc-if>
+    </sc-if>
+
+    <!-- ============ TAB 3: SHORTLIST ============ -->
+    <sc-if value="{{ showShortlist }}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: 340px 1fr; gap: 24px; animation: fadeUp .4s ease both;">
+        <div style="display: flex; flex-direction: column; gap: 16px; align-self: start;">
+
+        <div style="background: #1A1D1F; color: #F4F1EA; border-radius: 12px; padding: 20px 22px;">
+          <div style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #A39C8E; margin-bottom: 8px;">Where the listings live</div>
+          <div style="font-size: 13px; line-height: 1.65; color: #D8D2C4;">HDB runs an official, verified listing marketplace on its Flat Portal — one listing per flat, sellers verified, prices flagged when &gt;10% above recent comparable sales. There's no public data feed, so listings can't stream into this app — the <strong style="color: #F4F1EA;">registered sales here are live</strong> instead. Browse there, then paste contenders into the quick-add below.</div>
+          <div style="display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap;">
+            <a href="https://homes.hdb.gov.sg/home/finding-a-flat" target="_blank" style="padding: 8px 14px; font-size: 13px; font-weight: 700; color: #FFF; background: {{ accent }}; border-radius: 8px; text-decoration: none;">HDB Flat Portal ↗</a>
+            <a href="https://www.99.co/singapore/sale" target="_blank" style="padding: 8px 12px; font-size: 13px; font-weight: 600; color: #F4F1EA; border: 1px solid #4A4E45; border-radius: 8px; text-decoration: none;">99.co ↗</a>
+            <a href="https://www.propertyguru.com.sg/property-for-sale" target="_blank" style="padding: 8px 12px; font-size: 13px; font-weight: 600; color: #F4F1EA; border: 1px solid #4A4E45; border-radius: 8px; text-decoration: none;">PropertyGuru ↗</a>
+          </div>
+          <div style="font-size: 11px; color: #A39C8E; margin-top: 10px; line-height: 1.5;">Full portal features (contacting sellers, booking viewings) need your HFE letter + Singpass.</div>
+        </div>
+
+        <div style="background: #FFFDF8; border: 1px solid #E5DECF; border-radius: 12px; padding: 22px;">
+          <div style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #6B6459; margin-bottom: 6px;">Add a flat you're eyeing</div>
+          <div style="font-size: 13px; color: #6B6459; margin-bottom: 16px;">Scored with your slider weights from the Town explorer. Saved on this device.</div>
+
+          <div style="background: #EFE9DC; border-radius: 10px; padding: 14px; margin-bottom: 18px;">
+            <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px;">⚡ Quick-add from a listing</label>
+            <textarea value="{{ paste }}" onChange="{{ onPaste }}" rows="3" placeholder="Paste the listing summary from 99.co / PropertyGuru — e.g. 'Blk 420 Clementi Ave 1 · 4-room · $768,000 · 68 years lease · 6 min walk to Clementi MRT · high floor'" style="width: 100%; padding: 10px 12px; font-family: inherit; font-size: 13px; border: 1px solid #D8D0BF; border-radius: 8px; background: #FFF; resize: vertical; line-height: 1.5;"></textarea>
+            <button onClick="{{ parsePaste }}" style="margin-top: 8px; padding: 8px 14px; font-family: inherit; font-size: 13px; font-weight: 600; color: #1A1D1F; background: #FFF; border: 1px solid #B4AC9C; border-radius: 8px; cursor: pointer;">Fill form from paste</button>
+            <sc-if value="{{ parseMsgShow }}" hint-placeholder-val="{{ false }}">
+              <div style="font-size: 12px; color: #4A463E; margin-top: 8px; line-height: 1.5;">{{ parseMsg }}</div>
+            </sc-if>
+          </div>
+
+          <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Label (e.g. "Blk 123 Clementi Ave 4")</label>
+          <input type="text" value="{{ f.label }}" onChange="{{ onFLabel }}" placeholder="Block &amp; street" style="width: 100%; padding: 10px 12px; font-family: inherit; font-size: 14px; border: 1px solid #D8D0BF; border-radius: 8px; background: #FFF;">
+
+          <label style="display: block; font-size: 13px; font-weight: 600; margin: 12px 0 6px;">Town</label>
+          <select value="{{ f.town }}" onChange="{{ onFTown }}" style="width: 100%; padding: 10px 12px; font-family: inherit; font-size: 14px; border: 1px solid #D8D0BF; border-radius: 8px; background: #FFF;">
+            <sc-for list="{{ townOptions }}" as="o" hint-placeholder-count="6"><option value="{{ o.name }}">{{ o.name }}</option></sc-for>
+          </select>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px;">
+            <div>
+              <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Asking price</label>
+              <input type="number" step="10000" value="{{ f.price }}" onChange="{{ onFPrice }}" style="width: 100%; padding: 10px 12px; font-family: inherit; font-size: 14px; border: 1px solid #D8D0BF; border-radius: 8px; background: #FFF;">
+            </div>
+            <div>
+              <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Lease left (yrs)</label>
+              <input type="number" step="1" value="{{ f.lease }}" onChange="{{ onFLease }}" style="width: 100%; padding: 10px 12px; font-family: inherit; font-size: 14px; border: 1px solid #D8D0BF; border-radius: 8px; background: #FFF;">
+            </div>
+            <div>
+              <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Walk to MRT (min)</label>
+              <input type="number" step="1" value="{{ f.mrtWalk }}" onChange="{{ onFMrt }}" style="width: 100%; padding: 10px 12px; font-family: inherit; font-size: 14px; border: 1px solid #D8D0BF; border-radius: 8px; background: #FFF;">
+            </div>
+            <div>
+              <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Floor level</label>
+              <select value="{{ f.floor }}" onChange="{{ onFFloor }}" style="width: 100%; padding: 10px 12px; font-family: inherit; font-size: 14px; border: 1px solid #D8D0BF; border-radius: 8px; background: #FFF;">
+                <option value="low">Low (1–5)</option>
+                <option value="mid">Mid (6–12)</option>
+                <option value="high">High (13+)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 14px;">
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;"><input type="checkbox" checked="{{ f.school1km }}" onChange="{{ onFSchool }}"> Primary school within 1 km</label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;"><input type="checkbox" checked="{{ f.unblocked }}" onChange="{{ onFView }}"> Unblocked view</label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;"><input type="checkbox" checked="{{ f.nearParents }}" onChange="{{ onFParents }}"> Within 4 km of parents</label>
+          </div>
+
+          <button onClick="{{ addFlat }}" style="width: 100%; margin-top: 18px; padding: 13px; font-family: inherit; font-size: 15px; font-weight: 700; color: #FFF; background: {{ accent }}; border: none; border-radius: 10px; cursor: pointer;" style-hover="filter: brightness(1.08);">Add to shortlist</button>
+        </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          <sc-if value="{{ shortlistEmpty }}" hint-placeholder-val="{{ true }}">
+            <div style="border: 2px dashed #D8D0BF; border-radius: 12px; padding: 48px 32px; text-align: center; color: #6B6459;">
+              <div style="font-family: 'Instrument Serif', serif; font-size: 26px; color: #4A463E;">No flats yet</div>
+              <div style="font-size: 14px; margin-top: 8px; max-width: 380px; margin-left: auto; margin-right: auto;">When you start viewing listings, add each serious contender here — they'll be scored against your priorities and your budget, side by side.</div>
+            </div>
+          </sc-if>
+          <sc-for list="{{ scoredFlats }}" as="s" hint-placeholder-count="0">
+            <div style="background: #FFFDF8; border: 1px solid #E5DECF; border-radius: 12px; padding: 20px 22px; display: flex; gap: 20px; align-items: center; animation: fadeUp .35s ease both;">
+              <div style="font-family: 'Instrument Serif', serif; font-size: 44px; color: {{ s.scoreColor }}; width: 74px; text-align: center; line-height: 1;">{{ s.score }}<div style="font-family: 'IBM Plex Sans', sans-serif; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #6B6459; margin-top: 4px;">score</div></div>
+              <div style="flex: 1;">
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                  <span style="font-size: 17px; font-weight: 700;">{{ s.label }}</span>
+                  <span style="font-size: 12px; color: #6B6459;">{{ s.town }}</span>
+                  <span style="font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 9px; border-radius: 20px; background: {{ s.affordBg }}; color: {{ s.affordColor }};">{{ s.affordLabel }}</span>
+                </div>
+                <div style="font-size: 13px; color: #4A463E; margin-top: 6px;">{{ s.priceFmt }} · {{ s.lease }} yrs lease · {{ s.mrtWalk }} min to MRT · {{ s.floorLabel }} floor</div>
+                <div style="font-size: 13px; color: #6B6459; margin-top: 4px;">{{ s.remark }}</div>
+                <sc-if value="{{ s.passing }}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap;">
+                    <input type="text" value="{{ passReason }}" onChange="{{ onPassReason }}" placeholder="Why are you passing? e.g. west sun all afternoon, reno too costly" style="flex: 1; min-width: 220px; padding: 8px 12px; font-family: inherit; font-size: 13px; border: 1px solid #D8D0BF; border-radius: 8px; background: #FFF;">
+                    <button onClick="{{ s.confirmPass }}" style="padding: 8px 14px; font-family: inherit; font-size: 13px; font-weight: 700; color: #FFF; background: #B0543F; border: none; border-radius: 8px; cursor: pointer;">Log it</button>
+                    <button onClick="{{ cancelPass }}" style="padding: 8px 12px; font-family: inherit; font-size: 13px; font-weight: 600; color: #6B6459; background: none; border: 1px solid #D8D0BF; border-radius: 8px; cursor: pointer;">Cancel</button>
+                  </div>
+                </sc-if>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; align-items: flex-end;">
+                <button onClick="{{ s.remove }}" title="Remove without logging" style="border: 1px solid #D8D0BF; background: none; color: #6B6459; border-radius: 8px; width: 34px; height: 34px; font-size: 16px; cursor: pointer;">×</button>
+                <button onClick="{{ s.startPass }}" title="Pass on this flat and log why" style="border: 1px solid #D8D0BF; background: none; color: #6B6459; border-radius: 8px; padding: 6px 10px; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;" style-hover="border-color: #B0543F; color: #B0543F;">Pass ↓</button>
+              </div>
+            </div>
+          </sc-for>
+
+          <!-- commute matrix -->
+          <sc-if value="{{ hasFlats }}" hint-placeholder-val="{{ false }}">
+            <div style="background: #FFFDF8; border: 1px solid #E5DECF; border-radius: 12px; padding: 22px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <div style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #6B6459;">Commute matrix — door to station</div>
+                <div style="display: flex; gap: 8px; align-items: center; font-size: 13px;">
+                  <select value="{{ workA }}" onChange="{{ onWorkA }}" style="padding: 7px 10px; font-family: inherit; font-size: 13px; border: 1px solid #D8D0BF; border-radius: 8px; background: #FFF;">
+                    <sc-for list="{{ stationOptions }}" as="o" hint-placeholder-count="4"><option value="{{ o.name }}">{{ o.name }}</option></sc-for>
+                  </select>
+                  <span style="color: #6B6459;">&amp;</span>
+                  <select value="{{ workB }}" onChange="{{ onWorkB }}" style="padding: 7px 10px; font-family: inherit; font-size: 13px; border: 1px solid #D8D0BF; border-radius: 8px; background: #FFF;">
+                    <sc-for list="{{ stationOptions }}" as="o" hint-placeholder-count="4"><option value="{{ o.name }}">{{ o.name }}</option></sc-for>
+                  </select>
+                </div>
+              </div>
+              <div style="margin-top: 12px;">
+                <sc-for list="{{ commuteRows }}" as="r" hint-placeholder-count="2">
+                  <div style="display: grid; grid-template-columns: 1fr 150px 150px; gap: 12px; padding: 10px 0; border-bottom: 1px solid #EEE8DA; align-items: center;">
+                    <div style="font-size: 14px; font-weight: 600; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ r.label }} <span style="font-weight: 400; color: #6B6459; font-size: 12px;">{{ r.town }}</span></div>
+                    <div><div style="font-size: 15px; font-weight: 700; color: {{ r.aColor }};">~{{ r.aTotal }} min</div><div style="font-size: 11px; color: #6B6459;">{{ r.aDetail }}</div></div>
+                    <div><div style="font-size: 15px; font-weight: 700; color: {{ r.bColor }};">~{{ r.bTotal }} min</div><div style="font-size: 11px; color: #6B6459;">{{ r.bDetail }}</div></div>
+                  </div>
+                </sc-for>
+              </div>
+              <div style="font-size: 11px; color: #8C8474; margin-top: 10px; line-height: 1.5;">Walk time from your input + estimated rail time between stations (incl. wait) + 5 min at the far end. Estimates, not routed journeys — transfers can add a few minutes.</div>
+            </div>
+          </sc-if>
+
+          <!-- decision log -->
+          <sc-if value="{{ hasDecisions }}" hint-placeholder-val="{{ false }}">
+            <div style="background: #FFFDF8; border: 1px solid #E5DECF; border-radius: 12px; padding: 22px;">
+              <div style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #6B6459;">Decision log — flats we passed on</div>
+              <div style="font-size: 13px; color: #6B6459; margin-top: 4px;">So you never second-guess a decision twice.</div>
+              <div style="margin-top: 10px;">
+                <sc-for list="{{ decisionRows }}" as="d" hint-placeholder-count="1">
+                  <div style="display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid #EEE8DA; align-items: baseline;">
+                    <div style="flex: 1; min-width: 0;">
+                      <div style="font-size: 14px;"><span style="font-weight: 700;">{{ d.label }}</span> <span style="color: #6B6459; font-size: 12px;">{{ d.town }} · {{ d.priceFmt }} · passed {{ d.date }}</span></div>
+                      <div style="font-size: 13px; color: #B0543F; margin-top: 3px; font-style: italic;">"{{ d.reason }}"</div>
+                    </div>
+                    <button onClick="{{ d.restore }}" style="border: 1px solid #D8D0BF; background: none; color: #4A463E; border-radius: 8px; padding: 6px 10px; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; flex-shrink: 0;">Restore</button>
+                    <button onClick="{{ d.forget }}" title="Delete log entry" style="border: 1px solid #D8D0BF; background: none; color: #6B6459; border-radius: 8px; width: 30px; height: 30px; font-size: 14px; cursor: pointer; flex-shrink: 0;">×</button>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ============ TAB 4: PROCESS ============ -->
+    <sc-if value="{{ showProcess }}" hint-placeholder-val="{{ false }}">
+      <div style="max-width: 760px; margin: 0 auto; animation: fadeUp .4s ease both;">
+        <div style="font-family: 'Instrument Serif', serif; font-size: 30px; margin-bottom: 6px;">From exploring to keys in hand</div>
+        <div style="font-size: 14px; color: #6B6459; margin-bottom: 30px;">A typical resale journey runs 4–6 months once you start hunting seriously. You are at step 1.</div>
+
+        <div style="display: flex; flex-direction: column;">
+          <div style="display: flex; gap: 20px;">
+            <div style="display: flex; flex-direction: column; align-items: center;"><div style="width: 16px; height: 16px; border-radius: 50%; background: {{ accent }}; animation: pulseDot 2s infinite; flex-shrink: 0; margin-top: 4px;"></div><div style="width: 2px; flex: 1; background: #D8D0BF;"></div></div>
+            <div style="padding-bottom: 30px;"><div style="font-size: 16px; font-weight: 700;">Explore &amp; budget <span style="font-size: 12px; font-weight: 600; color: {{ accent }}; margin-left: 8px;">YOU ARE HERE</span></div><div style="font-size: 14px; color: #4A463E; line-height: 1.6; margin-top: 4px;">Settle your budget envelope, grants, towns and non-negotiables — that's what this app is for. Browse listings to calibrate expectations.</div></div>
+          </div>
+          <div style="display: flex; gap: 20px;">
+            <div style="display: flex; flex-direction: column; align-items: center;"><div style="width: 16px; height: 16px; border-radius: 50%; border: 2px solid #B4AC9C; background: #F4F1EA; flex-shrink: 0; margin-top: 4px;"></div><div style="width: 2px; flex: 1; background: #D8D0BF;"></div></div>
+            <div style="padding-bottom: 30px;"><div style="font-size: 16px; font-weight: 700;">Apply for the HFE letter <span style="font-size: 12px; color: #6B6459; font-weight: 400; margin-left: 8px;">~up to 21 days · valid 9 months</span></div><div style="font-size: 14px; color: #4A463E; line-height: 1.6; margin-top: 4px;">The HDB Flat Eligibility letter confirms your eligibility, exact grant amounts and HDB loan ceiling. Mandatory before you can exercise an OTP. Apply on the HDB Flat Portal with income docs ready.</div></div>
+          </div>
+          <div style="display: flex; gap: 20px;">
+            <div style="display: flex; flex-direction: column; align-items: center;"><div style="width: 16px; height: 16px; border-radius: 50%; border: 2px solid #B4AC9C; background: #F4F1EA; flex-shrink: 0; margin-top: 4px;"></div><div style="width: 2px; flex: 1; background: #D8D0BF;"></div></div>
+            <div style="padding-bottom: 30px;"><div style="font-size: 16px; font-weight: 700;">Hunt &amp; view flats <span style="font-size: 12px; color: #6B6459; font-weight: 400; margin-left: 8px;">1–4 months, typically</span></div><div style="font-size: 14px; color: #4A463E; line-height: 1.6; margin-top: 4px;">View at different times of day. Check afternoon sun, corridor traffic, renovation state, actual walk to MRT. Log each contender in your shortlist here. If going with a bank loan, get In-Principle Approval now.</div></div>
+          </div>
+          <div style="display: flex; gap: 20px;">
+            <div style="display: flex; flex-direction: column; align-items: center;"><div style="width: 16px; height: 16px; border-radius: 50%; border: 2px solid #B4AC9C; background: #F4F1EA; flex-shrink: 0; margin-top: 4px;"></div><div style="width: 2px; flex: 1; background: #D8D0BF;"></div></div>
+            <div style="padding-bottom: 30px;"><div style="font-size: 16px; font-weight: 700;">Negotiate &amp; get the OTP <span style="font-size: 12px; color: #6B6459; font-weight: 400; margin-left: 8px;">deposit $1–$1,000</span></div><div style="font-size: 14px; color: #4A463E; line-height: 1.6; margin-top: 4px;">Seller grants you an Option to Purchase. You then have 21 days to decide. Request a valuation from HDB immediately — any price above valuation is cash out of pocket.</div></div>
+          </div>
+          <div style="display: flex; gap: 20px;">
+            <div style="display: flex; flex-direction: column; align-items: center;"><div style="width: 16px; height: 16px; border-radius: 50%; border: 2px solid #B4AC9C; background: #F4F1EA; flex-shrink: 0; margin-top: 4px;"></div><div style="width: 2px; flex: 1; background: #D8D0BF;"></div></div>
+            <div style="padding-bottom: 30px;"><div style="font-size: 16px; font-weight: 700;">Exercise the OTP <span style="font-size: 12px; color: #6B6459; font-weight: 400; margin-left: 8px;">within 21 days · up to $4,000 more deposit</span></div><div style="font-size: 14px; color: #4A463E; line-height: 1.6; margin-top: 4px;">Valid HFE letter (and bank Letter of Offer, if applicable) required. Total deposit to seller is capped at $5,000.</div></div>
+          </div>
+          <div style="display: flex; gap: 20px;">
+            <div style="display: flex; flex-direction: column; align-items: center;"><div style="width: 16px; height: 16px; border-radius: 50%; border: 2px solid #B4AC9C; background: #F4F1EA; flex-shrink: 0; margin-top: 4px;"></div><div style="width: 2px; flex: 1; background: #D8D0BF;"></div></div>
+            <div style="padding-bottom: 30px;"><div style="font-size: 16px; font-weight: 700;">Submit resale application <span style="font-size: 12px; color: #6B6459; font-weight: 400; margin-left: 8px;">both parties, within OTP validity</span></div><div style="font-size: 14px; color: #4A463E; line-height: 1.6; margin-top: 4px;">Buyer and seller each submit on the HDB Flat Portal ($120 fee each side, typical). HDB verifies and issues acceptance, then approval in ~6–8 weeks.</div></div>
+          </div>
+          <div style="display: flex; gap: 20px;">
+            <div style="display: flex; flex-direction: column; align-items: center;"><div style="width: 16px; height: 16px; border-radius: 50%; border: 2px solid #B4AC9C; background: #F4F1EA; flex-shrink: 0; margin-top: 4px;"></div></div>
+            <div><div style="font-size: 16px; font-weight: 700;">Completion — collect your keys <span style="font-size: 12px; color: #6B6459; font-weight: 400; margin-left: 8px;">~8 weeks after acceptance</span></div><div style="font-size: 14px; color: #4A463E; line-height: 1.6; margin-top: 4px;">Attend the completion appointment at HDB Hub (or e-complete via lawyers). Pay stamp duty, legal fees and the balance. Keys, then renovation.</div></div>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ============ TAB 5: RULES & POLICIES ============ -->
+    <sc-if value="{{ showPolicies }}" hint-placeholder-val="{{ false }}">
+      <div style="max-width: 900px; margin: 0 auto; animation: fadeUp .4s ease both;">
+        <div style="font-family: 'Instrument Serif', serif; font-size: 30px; margin-bottom: 6px;">The rulebook, in plain language</div>
+        <div style="font-size: 14px; color: #6B6459; line-height: 1.6; max-width: 680px;">Every current policy that shapes what you can buy and how much help you get — across new (BTO) and resale flats. Checked against HDB / CPF / MND sources, July 2026. Your HFE letter is always the final word.</div>
+
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 18px;">
+          <sc-for list="{{ polPills }}" as="p" hint-placeholder-count="8">
+            <button onClick="{{ p.pick }}" style="padding: 8px 13px; font-family: inherit; font-size: 13px; font-weight: 600; border-radius: 20px; cursor: pointer; border: 1px solid {{ p.border }}; background: {{ p.bg }}; color: {{ p.color }};">{{ p.label }}</button>
+          </sc-for>
+        </div>
+
+        <sc-for list="{{ polSections }}" as="sec" hint-placeholder-count="3">
+          <div style="background: #FFFDF8; border: 1px solid #E5DECF; border-radius: 12px; padding: 24px 26px; margin-top: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px;">
+              <div>
+                <div style="font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: {{ accent }};">{{ sec.kicker }}</div>
+                <div style="font-family: 'Instrument Serif', serif; font-size: 25px; margin-top: 3px;">{{ sec.title }}</div>
+              </div>
+              <sc-if value="{{ sec.hasTag }}" hint-placeholder-val="{{ false }}">
+                <span style="font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 4px 11px; border-radius: 20px; background: #EFE9DC; color: #6B6459;">{{ sec.tag }}</span>
+              </sc-if>
+            </div>
+            <sc-for list="{{ sec.items }}" as="it" hint-placeholder-count="4">
+              <div style="display: grid; grid-template-columns: 205px 1fr; gap: 18px; padding: 13px 0; border-top: 1px solid #EEE8DA;">
+                <div>
+                  <div style="font-size: 14px; font-weight: 700; line-height: 1.4;">{{ it.name }}</div>
+                  <sc-if value="{{ it.hasTag }}" hint-placeholder-val="{{ false }}">
+                    <span style="display: inline-block; margin-top: 6px; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 20px; background: #F6E3DE; color: #B0543F;">{{ it.tag }}</span>
+                  </sc-if>
+                </div>
+                <div style="font-size: 13.5px; color: #4A463E; line-height: 1.65;">{{ it.detail }}</div>
+              </div>
+            </sc-for>
+            <sc-if value="{{ sec.hasLink }}" hint-placeholder-val="{{ false }}">
+              <div style="border-top: 1px solid #EEE8DA; padding-top: 12px;">
+                <a href="{{ sec.link }}" target="_blank" style="font-size: 12.5px; font-weight: 600; color: #2E6E7D; text-decoration: none;">Verify on {{ sec.linkLabel }} ↗</a>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+
+        <div style="background: #EFE9DC; border-radius: 12px; padding: 16px 20px; margin-top: 16px; font-size: 12px; color: #6B6459; line-height: 1.6;">Summaries simplified for planning — edge cases (divorce, inheritance, non-citizen spouses, second-timers) carry extra rules. HDB's official pages and your HFE letter outcome always take precedence.</div>
+      </div>
+    </sc-if>
+  </main>
+
+  <!-- shareable summary -->
+  <sc-if value="{{ sumOpen }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeSummary }}" style="position: fixed; inset: 0; background: rgba(26,29,31,.45); z-index: 70;"></div>
+    <div id="print-summary" style="position: fixed; top: 4vh; left: 50%; transform: translateX(-50%); width: min(720px, 94vw); max-height: 92vh; overflow-y: auto; background: #FFFDF8; border-radius: 16px; z-index: 71; padding: 34px 38px; box-shadow: 0 24px 70px rgba(0,0,0,.3);">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="width: 10px; height: 10px; background: {{ accent }}; border-radius: 2px;"></div>
+            <span style="font-size: 12px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: #6B6459;">Flatplan · shared summary</span>
+          </div>
+          <div style="font-family: 'Instrument Serif', serif; font-size: 34px; margin-top: 8px;">Our HDB resale plan</div>
+          <div style="font-size: 13px; color: #6B6459;">{{ sumDate }}</div>
+        </div>
+        <button onClick="{{ closeSummary }}" class="no-print" style="border: 1px solid #D8D0BF; background: none; color: #6B6459; border-radius: 8px; width: 34px; height: 34px; font-size: 16px; cursor: pointer;">×</button>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 24px;">
+        <div style="background: #1A1D1F; color: #F4F1EA; border-radius: 12px; padding: 16px 18px;">
+          <div style="font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #A39C8E;">Buying power</div>
+          <div style="font-family: 'Instrument Serif', serif; font-size: 30px; color: {{ accent }};">{{ maxPriceFmt }}</div>
+          <div style="font-size: 12px; color: #A39C8E;">via {{ betterRoute }} · {{ pmtAtMaxFmt }}</div>
+        </div>
+        <div style="background: #EFE9DC; border-radius: 12px; padding: 16px 18px;">
+          <div style="font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #6B6459;">Planning cap</div>
+          <div style="font-family: 'Instrument Serif', serif; font-size: 30px;">{{ effBudgetFmt }}</div>
+          <div style="font-size: 12px; color: #6B6459;">grants {{ grantsFmt }} · cash {{ cashFmt }} · CPF {{ cpfFmt }}</div>
+        </div>
+      </div>
+      <div style="font-size: 13px; color: #4A463E; margin-top: 10px;">Grants: EHG {{ ehgFmt }} · Family Grant {{ familyGrantFmt }} · Proximity {{ phgFmt }}</div>
+
+      <div style="margin-top: 22px;">
+        <div style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #6B6459;">Our priorities</div>
+        <div style="font-size: 13px; color: #4A463E; margin-top: 6px;">{{ sumWeights }}</div>
+      </div>
+
+      <div style="margin-top: 22px;">
+        <div style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #6B6459;">Top towns for us right now</div>
+        <sc-for list="{{ sumTowns }}" as="t" hint-placeholder-count="5">
+          <div style="display: flex; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid #EEE8DA; font-size: 14px;">
+            <span style="font-family: 'Instrument Serif', serif; font-size: 18px; color: #B4AC9C; width: 20px;">{{ t.rank }}</span>
+            <span style="font-weight: 700; flex: 1;">{{ t.name }}</span>
+            <span style="color: #6B6459;">{{ t.priceFmt }} median</span>
+            <span style="font-weight: 600; color: {{ t.affordC }};">{{ t.affordLabel }}</span>
+            <span style="font-weight: 700; width: 30px; text-align: right;">{{ t.score }}</span>
+          </div>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{ sumHasFlats }}" hint-placeholder-val="{{ false }}">
+        <div style="margin-top: 22px;">
+          <div style="font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #6B6459;">Flats on our shortlist</div>
+          <sc-for list="{{ scoredFlats }}" as="s" hint-placeholder-count="0">
+            <div style="display: flex; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid #EEE8DA; font-size: 14px;">
+              <span style="font-weight: 700; flex: 1;">{{ s.label }}</span>
+              <span style="color: #6B6459;">{{ s.town }}</span>
+              <span style="color: #6B6459;">{{ s.priceFmt }}</span>
+              <span style="font-weight: 600; color: {{ s.affordColor }};">{{ s.affordLabel }}</span>
+              <span style="font-weight: 700; width: 30px; text-align: right; color: {{ s.scoreColor }};">{{ s.score }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <div style="font-size: 11px; color: #8C8474; line-height: 1.5; margin-top: 20px;">Planning estimates from published HDB/CPF/IRAS rules and recent transaction levels — not financial advice. Grant amounts confirmed only by the HFE letter.</div>
+
+      <div class="no-print" style="display: flex; gap: 10px; margin-top: 22px;">
+        <button onClick="{{ printSummary }}" style="padding: 11px 18px; font-family: inherit; font-size: 14px; font-weight: 700; color: #FFF; background: {{ accent }}; border: none; border-radius: 9px; cursor: pointer;">Print / Save as PDF</button>
+        <button onClick="{{ copySummary }}" style="padding: 11px 18px; font-family: inherit; font-size: 14px; font-weight: 600; color: #1A1D1F; background: #FFF; border: 1px solid #B4AC9C; border-radius: 9px; cursor: pointer;">{{ copyLabel }}</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <footer style="max-width: 1120px; margin: 40px auto 0; padding: 0 28px; font-size: 12px; color: #8C8474; line-height: 1.6; border-top: 1px solid #DDD6C9; padding-top: 16px;">
+    All figures are indicative planning estimates based on mid-2026 market levels and published HDB/CPF/IRAS rules — not financial advice. Confirm eligibility and exact grant amounts through your HFE letter on the HDB Flat Portal.
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: 1280, &quot;height&quot;: 900}, &quot;accent&quot;: {&quot;editor&quot;: &quot;color&quot;, &quot;default&quot;: &quot;#C8402F&quot;, &quot;options&quot;: [&quot;#C8402F&quot;, &quot;#1F6E63&quot;, &quot;#2A5FDB&quot;], &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Theme&quot;}}">
+class Component extends DCLogic {
+  state = {
+    tab: 'plan',
+    inp: { income: 9000, debts: 0, cash: 80000, cpf: 120000, flatType: '4', parents: 'none', tenure: 25, bankRate: 2.7 },
+    w: { value: 70, mrt: 85, lease: 55, schools: 45, amenities: 55, growth: 55 },
+    f: { label: '', town: 'Clementi', price: 750000, lease: 70, mrtWalk: 8, floor: 'mid', school1km: false, unblocked: false, nearParents: false },
+    shortlist: [],
+    tx: { open: false, town: '', flatType: '4', rows: [], loading: false, error: false },
+    mapBig: false, heatOn: false, covAsk: '',
+    budgetMode: 'auto', customBudget: 1000000,
+    cpfYears: 10, cpfPay: true,
+    trend: { key: '', loading: false, rows: [] },
+    compare: [], cmpOpen: false, sumOpen: false, copied: false,
+    workA: 'Bugis', workB: 'Novena',
+    decisions: [], passingIdx: -1, passReason: '',
+    paste: '', parseMsg: '', polFilter: 'all'
+  };
+
+  govTown(name) {
+    if (name === 'Kallang–Whampoa') return 'KALLANG/WHAMPOA';
+    return name.toUpperCase();
+  }
+
+  async fetchTrend(townName, ft) {
+    const key = townName + '|' + ft;
+    this._trendCache2 = this._trendCache2 || {};
+    if (this._trendCache2[key]) { this.setState({ trend: { key, loading: false, rows: this._trendCache2[key] } }); return; }
+    this.setState({ trend: { key, loading: true, rows: [] } });
+    try {
+      const filters = JSON.stringify(this.ftApiFilters(ft, townName));
+      const url = 'https://data.gov.sg/api/action/datastore_search?resource_id=d_8b84c4ee58e3cfc0ece0d773c8ca6abc&limit=4000&sort=' + encodeURIComponent('month desc') + '&filters=' + encodeURIComponent(filters) + '&fields=' + encodeURIComponent('month,resale_price,flat_model,remaining_lease,storey_range,floor_area_sqm');
+      const res = await fetch(url);
+      const json = await res.json();
+      const rows = ((json.result && json.result.records) || []).filter(r => this.ftRowMatch(ft, r));
+      this._trendCache2[key] = rows;
+      if (this.state.trend.key !== key) return;
+      this.setState({ trend: { key, loading: false, rows } });
+    } catch (e) {
+      if (this.state.trend.key === key) this.setState({ trend: { key, loading: false, rows: [] } });
+    }
+  }
+
+  async openTx(townName) {
+    const ft = this.state.inp.flatType;
+    const key = townName + '|' + ft;
+    this.fetchTrend(townName, ft);
+    this._txCache = this._txCache || {};
+    if (this._txCache[key]) {
+      this.setState({ tx: { open: true, town: townName, flatType: ft, rows: this._txCache[key], loading: false, error: false, points: [], geoLoading: true } });
+      this.geocodeRows(this._txCache[key], key);
+      return;
+    }
+    this.setState({ tx: { open: true, town: townName, flatType: ft, rows: [], loading: true, error: false } });
+    try {
+      const filters = JSON.stringify(this.ftApiFilters(ft, townName));
+      const url = 'https://data.gov.sg/api/action/datastore_search?resource_id=d_8b84c4ee58e3cfc0ece0d773c8ca6abc&limit=100&sort=' + encodeURIComponent('month desc') + '&filters=' + encodeURIComponent(filters);
+      const res = await fetch(url);
+      const json = await res.json();
+      const rows = ((json.result && json.result.records) || []).filter(r => this.ftRowMatch(ft, r)).slice(0, 25);
+      this._txCache[key] = rows;
+      this.setState({ tx: { open: true, town: townName, flatType: ft, rows, loading: false, error: false, points: [], geoLoading: rows.length > 0 } });
+      if (rows.length) this.geocodeRows(rows, key);
+    } catch (e) {
+      this.setState({ tx: { open: true, town: townName, flatType: ft, rows: [], loading: false, error: true } });
+    }
+  }
+
+  // Operating MRT stations covering the app's towns (name, lat, lng)
+  stations() {
+    return [
+      ['Clementi', 1.3151, 103.7652], ['Dover', 1.3113, 103.7786], ['Buona Vista', 1.3073, 103.7900],
+      ['Commonwealth', 1.3025, 103.7982], ['Queenstown', 1.2945, 103.8060], ['Redhill', 1.2896, 103.8167],
+      ['Tiong Bahru', 1.2862, 103.8270], ['Holland Village', 1.3110, 103.7961], ['one-north', 1.2996, 103.7873],
+      ['Kent Ridge', 1.2936, 103.7845], ['Haw Par Villa', 1.2823, 103.7820],
+      ['Jurong East', 1.3331, 103.7422], ['Chinese Garden', 1.3424, 103.7327], ['Lakeside', 1.3441, 103.7211],
+      ['Boon Lay', 1.3387, 103.7060], ['Pioneer', 1.3375, 103.6973], ['Joo Koon', 1.3277, 103.6784],
+      ['Bukit Batok', 1.3491, 103.7496], ['Bukit Gombak', 1.3587, 103.7518],
+      ['Marsiling', 1.4326, 103.7743], ['Woodlands', 1.4370, 103.7865], ['Admiralty', 1.4406, 103.8009],
+      ['Woodlands North', 1.4482, 103.7855], ['Woodlands South', 1.4270, 103.7930],
+      ['Sembawang', 1.4491, 103.8201], ['Canberra', 1.4430, 103.8297],
+      ['Yishun', 1.4294, 103.8350], ['Khatib', 1.4173, 103.8329],
+      ['Yio Chu Kang', 1.3818, 103.8449], ['Ang Mo Kio', 1.3699, 103.8496], ['Mayflower', 1.3717, 103.8365],
+      ['Bright Hill', 1.3629, 103.8332], ['Lentor', 1.3847, 103.8360],
+      ['Bishan', 1.3513, 103.8492], ['Marymount', 1.3487, 103.8393], ['Braddell', 1.3404, 103.8468],
+      ['Caldecott', 1.3376, 103.8395], ['Lorong Chuan', 1.3517, 103.8641],
+      ['Toa Payoh', 1.3324, 103.8474], ['Novena', 1.3204, 103.8438], ['Potong Pasir', 1.3313, 103.8687],
+      ['Woodleigh', 1.3392, 103.8709],
+      ['Boon Keng', 1.3196, 103.8617], ['Bendemeer', 1.3138, 103.8631], ['Farrer Park', 1.3124, 103.8543],
+      ['Geylang Bahru', 1.3213, 103.8713], ['Kallang', 1.3115, 103.8714], ['Lavender', 1.3072, 103.8629],
+      ['Jalan Besar', 1.3055, 103.8555], ['Bugis', 1.3009, 103.8559], ['Nicoll Highway', 1.2999, 103.8636],
+      ['Stadium', 1.3028, 103.8752], ['Mountbatten', 1.3062, 103.8825],
+      ['Tampines', 1.3546, 103.9450], ['Tampines West', 1.3455, 103.9384], ['Tampines East', 1.3563, 103.9552],
+      ['Simei', 1.3432, 103.9534], ['Tanah Merah', 1.3273, 103.9464],
+      ['Bedok', 1.3240, 103.9300], ['Bedok North', 1.3349, 103.9180], ['Bedok Reservoir', 1.3364, 103.9328],
+      ['Kembangan', 1.3210, 103.9129], ['Eunos', 1.3197, 103.9031], ['Paya Lebar', 1.3177, 103.8925],
+      ['Aljunied', 1.3164, 103.8828], ['Dakota', 1.3083, 103.8886], ['MacPherson', 1.3266, 103.8899],
+      ['Mattar', 1.3269, 103.8830], ['Tai Seng', 1.3357, 103.8880], ['Ubi', 1.3300, 103.9000], ['Kaki Bukit', 1.3349, 103.9086],
+      ['Pasir Ris', 1.3732, 103.9494], ['Tampines North', 1.3690, 103.9385],
+      ['Sengkang', 1.3916, 103.8953], ['Buangkok', 1.3829, 103.8930], ['Compassvale', 1.3945, 103.9004],
+      ['Punggol', 1.4053, 103.9022], ['Punggol Coast', 1.4148, 103.9108],
+      ['Hougang', 1.3712, 103.8925], ['Kovan', 1.3601, 103.8850],
+      ['Serangoon', 1.3499, 103.8731], ['Bartley', 1.3424, 103.8797],
+      ['Tiong Bahru', 1.2862, 103.8270], ['Outram Park', 1.2803, 103.8395], ['Havelock', 1.2889, 103.8336],
+      ['Telok Blangah', 1.2707, 103.8097], ['HarbourFront', 1.2653, 103.8220], ['Labrador Park', 1.2723, 103.8027],
+      ['Bukit Panjang', 1.3785, 103.7625], ['Cashew', 1.3691, 103.7645], ['Hillview', 1.3624, 103.7674],
+      ['Beauty World', 1.3410, 103.7757], ['King Albert Park', 1.3355, 103.7838], ['Sixth Avenue', 1.3308, 103.7973],
+      ['Tan Kah Kee', 1.3258, 103.8074], ['Botanic Gardens', 1.3224, 103.8154], ['Stevens', 1.3200, 103.8259],
+      ['Choa Chu Kang', 1.3854, 103.7443], ['Yew Tee', 1.3973, 103.7475],
+      ['Marine Parade', 1.3028, 103.9053], ['Marine Terrace', 1.3063, 103.9151], ['Tanjong Katong', 1.2993, 103.8965],
+      ['Katong Park', 1.2976, 103.8857], ['Chinatown', 1.2846, 103.8438], ['Tanjong Pagar', 1.2765, 103.8459],
+      ['Maxwell', 1.2806, 103.8441], ['Shenton Way', 1.2778, 103.8500]
+    ];
+  }
+
+  nearestMrt(lat, lng) {
+    let best = null, bestD = Infinity;
+    for (const [name, sLat, sLng] of this.stations()) {
+      const dLat = (sLat - lat) * 111320;
+      const dLng = (sLng - lng) * 111320 * Math.cos(lat * Math.PI / 180);
+      const d = Math.sqrt(dLat * dLat + dLng * dLng);
+      if (d < bestD) { bestD = d; best = name; }
+    }
+    // straight-line × 1.3 route factor, 80 m/min walking pace
+    return { name: best, mins: Math.max(1, Math.round(bestD * 1.3 / 80)), meters: bestD };
+  }
+
+  mrtLabelFor(r) {
+    this._geoCache = this._geoCache || {};
+    const geo = this._geoCache[(r.block + ' ' + r.street_name).toUpperCase()];
+    if (!geo) return '';
+    const nm = this.nearestMrt(geo.lat, geo.lng);
+    if (nm.meters > 2000) return '';
+    return '~' + nm.mins + ' min walk → ' + nm.name + ' MRT';
+  }
+
+  bucketColor(p) {
+    return p > 1000000 ? '#1A1D1F' : p > 850000 ? '#C8402F' : p > 700000 ? '#B07A1F' : '#2E7D46';
+  }
+
+  async geocodeOne(q) {
+    // one address, with one retry on failure/throttle
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch('https://www.onemap.gov.sg/api/common/elastic/search?searchVal=' + encodeURIComponent(q) + '&returnGeom=Y&getAddrDetails=N&pageNum=1');
+        const json = await res.json();
+        const hit = json.results && json.results[0];
+        if (hit && hit.LATITUDE) return { lat: parseFloat(hit.LATITUDE), lng: parseFloat(hit.LONGITUDE) };
+        if (!json.results) throw new Error('throttled');
+        return null; // genuine no-match
+      } catch (e) {
+        if (attempt === 0) await new Promise(r => setTimeout(r, 450));
+      }
+    }
+    return null;
+  }
+
+  async geocodeRows(rows, key) {
+    this._geoCache = this._geoCache || {};
+    // dedupe addresses, then fetch in small batches to avoid throttling
+    const queries = [...new Set(rows.map(r => (r.block + ' ' + r.street_name).toUpperCase()))]
+      .filter(q => !(q in this._geoCache));
+    const BATCH = 4;
+    for (let i = 0; i < queries.length; i += BATCH) {
+      const batch = queries.slice(i, i + BATCH);
+      const results = await Promise.all(batch.map(q => this.geocodeOne(q)));
+      batch.forEach((q, j) => { this._geoCache[q] = results[j]; });
+      // publish progress incrementally
+      this.publishPoints(rows, key, i + BATCH < queries.length);
+      if (i + BATCH < queries.length) await new Promise(r => setTimeout(r, 150));
+    }
+    this.publishPoints(rows, key, false);
+  }
+
+  publishPoints(rows, key, stillLoading) {
+    const cur = this.state.tx;
+    if (cur.town + '|' + cur.flatType !== key) return; // drawer moved on
+    const points = rows.map(r => {
+      const geo = this._geoCache[(r.block + ' ' + r.street_name).toUpperCase()];
+      if (!geo) return null;
+      const price = parseFloat(r.resale_price) || 0;
+      const mrt = this.mrtLabelFor(r);
+      return {
+        lat: geo.lat, lng: geo.lng, price,
+        priceFmt: this.fmtK(price), color: this.bucketColor(price),
+        addr: 'Blk ' + r.block + ' ' + r.street_name,
+        detail: r.month + ' · storey ' + r.storey_range + ' · ' + Math.round(parseFloat(r.floor_area_sqm) || 0) + ' sqm' + (mrt ? '<br>' + mrt : '')
+      };
+    }).filter(Boolean);
+    this.setState({ tx: { ...cur, points, geoLoading: !!stillLoading } });
+    setTimeout(() => this.updateMarkers(), 0);
+  }
+
+  mapRefCb() {
+    this._mapRef = this._mapRef || ((el) => {
+      if (!el) {
+        if (this._map) { this._map.remove(); this._map = null; this._mapEl = null; }
+        return;
+      }
+      this.initMap(el);
+    });
+    return this._mapRef;
+  }
+
+  initMap(el) {
+    if (!window.L) { setTimeout(() => { if (this._mapEl !== el && document.body.contains(el)) this.initMap(el); }, 250); return; }
+    if (this._mapEl === el && this._map) { this.updateMarkers(); return; }
+    if (this._map) { this._map.remove(); }
+    this._mapEl = el;
+    this._map = window.L.map(el, { scrollWheelZoom: true }).setView([1.352, 103.82], 12);
+    window.L.tileLayer('https://www.onemap.gov.sg/maps/tiles/Default/{z}/{x}/{y}.png', {
+      maxZoom: 19, minZoom: 11,
+      attribution: 'OneMap © Singapore Land Authority · Map data © contributors'
+    }).addTo(this._map);
+    this._markerLayer = window.L.layerGroup().addTo(this._map);
+    // container was just mounted (drawer may still be animating) — re-measure before first fit
+    requestAnimationFrame(() => { if (this._map) { this._map.invalidateSize(); this.updateMarkers(); } });
+  }
+
+  updateMarkers() {
+    if (!this._map || !this._markerLayer || !window.L) return;
+    this._map.invalidateSize();
+    this._markerLayer.clearLayers();
+    const points = (this.state.tx.points || []);
+    if (!points.length) return;
+    const bounds = [];
+    if (this.state.heatOn) {
+      points.forEach(p => {
+        window.L.circle([p.lat, p.lng], {
+          radius: 320, stroke: false, fillColor: p.color, fillOpacity: 0.16, interactive: false
+        }).addTo(this._markerLayer);
+      });
+    }
+    points.forEach(p => {
+      const icon = window.L.divIcon({
+        className: '', iconSize: [0, 0],
+        html: '<div class="px-pill" style="background:' + p.color + '">' + p.priceFmt + '</div>'
+      });
+      window.L.marker([p.lat, p.lng], { icon })
+        .bindPopup('<strong>' + p.addr + '</strong><br>' + p.detail + '<br><strong>$' + Math.round(p.price).toLocaleString('en-SG') + '</strong>')
+        .addTo(this._markerLayer);
+      bounds.push([p.lat, p.lng]);
+    });
+    this._map.fitBounds(bounds, { padding: [30, 30], maxZoom: 16 });
+  }
+
+  parsePasteText() {
+    const txt = this.state.paste || '';
+    if (!txt.trim()) { this.setState({ parseMsg: 'Paste a listing summary first.' }); return; }
+    const towns = this.towns();
+    const found = [];
+    const upd = {};
+    const low = txt.toLowerCase();
+
+    const priceM = txt.match(/\$\s*([\d][\d,]{5,})/) || txt.match(/([\d]{3},[\d]{3})/);
+    if (priceM) { const p = parseInt(priceM[1].replace(/,/g, '')); if (p >= 100000) { upd.price = p; found.push('price ' + this.fmt(p)); } }
+
+    const leaseM = low.match(/(\d{2,3})\s*(?:years?|yrs?)/);
+    if (leaseM) { const l = parseInt(leaseM[1]); if (l >= 40 && l <= 99) { upd.lease = l; found.push('lease ' + l + ' yrs'); } }
+
+    const mrtM = low.match(/(\d{1,2})\s*[-\s]*min/);
+    if (mrtM) { upd.mrtWalk = parseInt(mrtM[1]); found.push(mrtM[1] + ' min to MRT'); }
+
+    const town = towns.find(t => t.name.toLowerCase().split(/[–\/]/).some(part => part && low.includes(part.trim())));
+    if (town) { upd.town = town.name; found.push(town.name); }
+
+    if (/high\s*floor|penthouse|top\s*floor/.test(low)) { upd.floor = 'high'; found.push('high floor'); }
+    else if (/low\s*floor|ground/.test(low)) { upd.floor = 'low'; found.push('low floor'); }
+    if (/unblocked|panoramic/.test(low)) { upd.unblocked = true; found.push('unblocked view'); }
+
+    const blkM = txt.match(/bl(?:oc)?k\.?\s*\d+\w?[^,\n·|]{0,30}/i);
+    if (blkM) upd.label = blkM[0].trim();
+    else upd.label = txt.split('\n')[0].trim().slice(0, 48);
+
+    if (!found.length) { this.setState({ parseMsg: "Couldn't recognise price/lease/town in that text — fill the form manually." }); return; }
+    this.setState(s => ({ f: { ...s.f, ...upd }, parseMsg: 'Filled: ' + found.join(', ') + '. Review below, then add.' }));
+  }
+
+  componentDidMount() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('flatplan.shortlist.v1') || 'null');
+      if (Array.isArray(saved)) this.setState({ shortlist: saved });
+      const dec = JSON.parse(localStorage.getItem('flatplan.decisions.v1') || 'null');
+      if (Array.isArray(dec)) this.setState({ decisions: dec });
+    } catch (e) {}
+  }
+
+  saveList(list) {
+    this.setState({ shortlist: list });
+    try { localStorage.setItem('flatplan.shortlist.v1', JSON.stringify(list)); } catch (e) {}
+  }
+
+  saveDecisions(list) {
+    this.setState({ decisions: list });
+    try { localStorage.setItem('flatplan.decisions.v1', JSON.stringify(list)); } catch (e) {}
+  }
+
+  townStation(town) {
+    const map = {
+      'Queenstown': 'Queenstown', 'Toa Payoh': 'Toa Payoh', 'Kallang–Whampoa': 'Boon Keng', 'Bishan': 'Bishan',
+      'Ang Mo Kio': 'Ang Mo Kio', 'Clementi': 'Clementi', 'Bukit Batok': 'Bukit Batok', 'Jurong East': 'Jurong East',
+      'Jurong West': 'Boon Lay', 'Woodlands': 'Woodlands', 'Yishun': 'Yishun', 'Sembawang': 'Sembawang',
+      'Tampines': 'Tampines', 'Bedok': 'Bedok', 'Pasir Ris': 'Pasir Ris', 'Sengkang': 'Sengkang',
+      'Punggol': 'Punggol', 'Hougang': 'Hougang', 'Serangoon': 'Serangoon', 'Bukit Merah': 'Redhill',
+      'Bukit Panjang': 'Bukit Panjang', 'Choa Chu Kang': 'Choa Chu Kang', 'Geylang': 'Aljunied',
+      'Marine Parade': 'Marine Parade', 'Central Area': 'Chinatown', 'Bukit Timah': 'Beauty World'
+    };
+    return map[town] || 'Bugis';
+  }
+
+  trainMins(aName, bName) {
+    if (aName === bName) return 0;
+    const find = (n) => this.stations().find(s => s[0] === n);
+    const a = find(aName), b = find(bName);
+    if (!a || !b) return 0;
+    const dLat = (a[1] - b[1]) * 111.32;
+    const dLng = (a[2] - b[2]) * 111.32 * Math.cos(a[1] * Math.PI / 180);
+    const km = Math.sqrt(dLat * dLat + dLng * dLng);
+    return Math.round(km * 1.4 / 32 * 60 + 6); // route factor, avg rail speed, wait
+  }
+
+  ftInfo() {
+    return {
+      '4': { label: '4-room', short: '4-room', key: 'price4', sqm: 93 },
+      '5': { label: '5-room', short: '5-room', key: 'price5', sqm: 113 },
+      'EA': { label: 'Exec Apartment', short: 'Exec Apt', key: 'priceEA', sqm: 145 },
+      'EM': { label: 'Exec Maisonette', short: 'Maisonette', key: 'priceEM', sqm: 147 },
+      'J': { label: 'Jumbo', short: 'Jumbo', key: 'priceJ', sqm: 160 }
+    };
+  }
+
+  ftApiFilters(ft, townName) {
+    const f = { town: this.govTown(townName) };
+    if (ft === '4') f.flat_type = '4 ROOM';
+    else if (ft === '5') f.flat_type = '5 ROOM';
+    else if (ft === 'J') f.flat_model = 'Adjoined flat';
+    else f.flat_type = 'EXECUTIVE';
+    return f;
+  }
+
+  ftRowMatch(ft, r) {
+    if (ft === 'EM') return /maisonette/i.test(r.flat_model || '');
+    if (ft === 'EA') return !/maisonette/i.test(r.flat_model || '');
+    return true;
+  }
+
+  policiesData() {
+    return [
+      { cat: 'eligibility', kicker: 'Applies to new & resale', title: 'Who can buy what', tag: '', link: 'https://www.hdb.gov.sg/residential/buying-a-flat/understanding-your-eligibility-and-housing-loan-options', linkLabel: 'hdb.gov.sg', items: [
+        { name: 'Citizenship & age', tag: '', detail: 'At least one buyer must be a Singapore Citizen (two SPRs who have each held PR for 3+ years may buy resale only). Couples and families buy from age 21. Singles (SC) buy from 35 — a 2-room Flexi BTO in any location, or a resale flat of any size, anywhere. The government is reviewing the singles eligibility age; nothing has changed yet.' },
+        { name: 'Income ceilings', tag: '', detail: 'New (BTO) family flats: $14,000/mo household income ($21,000 for extended multi-generation families; $7,000 for singles 2-room Flexi). New ECs: $16,000. Resale flats have no income ceiling at all — but HDB loans and CPF grants keep their own limits. The $14k ceiling, unchanged since 2019, is under government review.' },
+        { name: 'HFE letter — mandatory', tag: 'Since 2023', detail: 'The HDB Flat Eligibility letter is the single upfront check of your eligibility, grant amounts and HDB loan ceiling. Apply on the HDB Flat Portal before applying for a BTO or exercising a resale OTP. Takes up to 21 days; valid 9 months.' },
+        { name: 'One property at a time', tag: '', detail: 'You cannot hold an HDB flat and private property (local or overseas) together as a buyer: BTO applicants must have disposed of private property 30 months before applying; resale buyers must sell theirs within 6 months of the flat purchase — and see the 15-month wait-out under Buying resale.' }
+      ]},
+      { cat: 'grants', kicker: 'The three stackable grants', title: 'Grants for first-timers', tag: 'Up to $230k combined', link: 'https://www.hdb.gov.sg/residential/buying-a-flat/understanding-your-eligibility-and-housing-loan-options/flat-and-grant-eligibility', linkLabel: 'hdb.gov.sg', items: [
+        { name: 'Enhanced CPF Housing Grant (EHG)', tag: 'New + resale', detail: 'Up to $120,000 for families ($60,000 for singles), tiered by average household income over the 12 months before your HFE application — lower income, higher grant. The flat\u2019s remaining lease must cover the youngest owner to age 95, or the grant is pro-rated.' },
+        { name: 'CPF Housing Grant', tag: 'Resale only', detail: '$80,000 for a 4-room or smaller resale flat; $50,000 for 5-room or bigger (including Executive and jumbo flats). For first-timer families; amounts are lower if buying with an SPR spouse or as a single.' },
+        { name: 'Proximity Housing Grant (PHG)', tag: 'Resale only', detail: '$30,000 to live with parents or children, $20,000 to live within 4 km of them. Not income-tested; claimable once per household. This is the only grant that never applies to BTO.' },
+        { name: 'How grants are paid', tag: '', detail: 'All grants are credited to your CPF OA, not handed over as cash. They count toward your downpayment, must be used for this flat, and are refunded to CPF (with 2.5% accrued interest) when you sell — modelled in the Budget tab.' }
+      ]},
+      { cat: 'financing', kicker: 'Loan & CPF rules', title: 'Financing limits', tag: '', link: 'https://www.cpf.gov.sg/member/home-ownership', linkLabel: 'cpf.gov.sg', items: [
+        { name: 'Loan-to-value: 75%', tag: 'Tightened Aug 2024', detail: 'Both HDB and bank loans lend at most 75% of price or valuation (whichever is lower) — the HDB-loan LTV was cut from 80% in August 2024. Downpayment is 25%: fully payable with CPF on an HDB loan; bank loans require at least 5% of the price in cash.' },
+        { name: 'MSR 30% · TDSR 55%', tag: '', detail: 'The Mortgage Servicing Ratio caps your monthly instalment at 30% of gross income for any HDB purchase; TDSR caps all debt repayments at 55%. Banks also assess you at a stress-test floor of about 4% — the assumed rate, not the promo rate, sets your ceiling.' },
+        { name: 'HDB concessionary loan', tag: '', detail: '2.6% (CPF OA rate + 0.1%), effectively unchanged for decades. Income ceiling $14,000/mo, max tenure 25 years, and the flat must have enough lease to cover you to 95 for full financing. You can refinance HDB \u2192 bank later, never bank \u2192 HDB.' },
+        { name: 'Short leases pro-rate CPF', tag: '', detail: 'If the remaining lease does not cover the youngest buyer to age 95, CPF usage and LTV are pro-rated down. Under 20 years of lease left, CPF cannot be used at all — this is what makes very old flats hard to finance.' }
+      ]},
+      { cat: 'bto', kicker: 'Buying new', title: 'BTO — Standard, Plus, Prime', tag: 'Since Oct 2024', link: 'https://homes.hdb.gov.sg', linkLabel: 'HDB Flat Portal', items: [
+        { name: 'Three classifications', tag: '', detail: 'New launches are classed Standard, Plus or Prime by location attractiveness — the old mature/non-mature split is gone. Plus and Prime flats get extra subsidies upfront in exchange for tighter conditions after.' },
+        { name: 'Plus & Prime conditions', tag: 'Stricter', detail: '10-year MOP (vs 5 for Standard), a subsidy clawback on the first resale (a percentage of the resale price is returned to HDB), no renting out the whole flat ever, and future resale buyers must themselves meet BTO-like eligibility including the $14k income ceiling.' },
+        { name: 'Supply pipeline', tag: '', detail: 'About 55,000 BTO flats are being launched across 2025\u20132027 — roughly three exercises a year. Ballot chances are heavily weighted toward first-timer families, with priority schemes for families with three or more children and those applying near parents.' },
+        { name: 'Deferred income assessment', tag: '', detail: 'Couples who are both full-time students or NSFs (or within 12 months of graduation) can defer their income assessment until key collection — letting you apply early and be assessed on your income later, when it is likely higher for grants but locked in for the flat.' }
+      ]},
+      { cat: 'resale', kicker: 'Buying resale', title: 'Resale-specific rules', tag: '', link: 'https://www.hdb.gov.sg/residential/buying-a-flat/buying-procedure-for-resale-flats', linkLabel: 'hdb.gov.sg', items: [
+        { name: 'Open market, no income cap', tag: '', detail: 'Any flat size, any town, no income ceiling, no ballot — the trade-off is paying market price. This planner\u2019s flat types (4-room through jumbo) are all fair game for couples and for singles 35+.' },
+        { name: '15-month wait-out', tag: 'Cooling measure', detail: 'Private property owners — and anyone who sold private property less than 15 months ago — cannot buy a resale flat yet (30 months if you want an HDB loan or grants). Seniors 55+ moving to a 4-room or smaller flat are exempt. Still in force as of mid-2026; a review has been signalled but nothing announced.' },
+        { name: 'COV must be cash', tag: '', detail: 'Anything paid above HDB\u2019s official valuation (Cash Over Valuation) cannot come from loan or CPF. Valuation is only confirmed after you hold the OTP — negotiate with recent transactions in hand (Town explorer \u2192 click any town).' },
+        { name: 'EIP & SPR quotas', tag: '', detail: 'Every block and neighbourhood carries Ethnic Integration Policy and SPR quotas. A specific flat may be unavailable to your household profile — and the quota also shapes your future buyer pool when you sell. Check the address on the HDB Flat Portal before committing.' },
+        { name: 'Plus/Prime resale flats', tag: 'From ~2030s', detail: 'When 10-year-MOP Plus and Prime flats eventually reach the resale market, their buyers must meet BTO-like eligibility (income ceiling included) — worth knowing if long-term resale value drives your choice today.' }
+      ]},
+      { cat: 'after', kicker: 'After you buy', title: 'MOP, selling & CPF refunds', tag: '', link: 'https://www.hdb.gov.sg/residential/selling-a-flat', linkLabel: 'hdb.gov.sg', items: [
+        { name: 'Minimum Occupation Period', tag: '', detail: '5 years for resale flats and Standard BTOs (10 for Plus/Prime) before you may sell, rent out the whole flat, or buy private residential property. Counted from key collection, excluding any period you did not occupy the flat.' },
+        { name: 'CPF refund on sale', tag: '', detail: 'Every CPF dollar used — including grants — returns to your CPF with 2.5% compounded accrued interest when you sell. It is still your money, but it comes out of sale proceeds before cash does; see the projection in the Budget tab.' },
+        { name: 'Buying private later', tag: '', detail: 'After MOP, citizens may buy private property while keeping the flat — but a second residential property attracts 20% ABSD. Selling the flat first and buying private avoids it (and starts the 15-month clock if you ever return to resale HDB).' }
+      ]}
+    ];
+  }
+
+  // ---------- data ----------
+  towns() {
+    // Indicative median resale, mid-2026. priceEA/priceEM/priceJ omitted where a town has no real stock of that type. Scores 0-10.
+    return [
+      { name: 'Queenstown', region: 'Central fringe', price4: 1050000, price5: 1230000, lease: 70, mrt: 9, commute: 15, schools: 7, amenities: 8, growth: 8, note: 'Blue-chip location; many newer flats push past $1M' },
+      { name: 'Toa Payoh', region: 'Central fringe', price4: 860000, price5: 1000000, priceEM: 1150000, lease: 62, mrt: 9, commute: 10, schools: 8, amenities: 9, growth: 7, note: 'Superb hawkers & connectivity; watch older leases' },
+      { name: 'Kallang–Whampoa', region: 'Central fringe', price4: 920000, price5: 1080000, lease: 68, mrt: 8, commute: 8, schools: 6, amenities: 8, growth: 8, note: 'Closest to Bugis; Kallang River rejuvenation ongoing' },
+      { name: 'Bishan', region: 'Central', price4: 900000, price5: 1060000, priceEA: 1230000, priceEM: 1280000, lease: 65, mrt: 9, commute: 12, schools: 9, amenities: 7, growth: 6, note: 'School magnet (1km radius battles are real)' },
+      { name: 'Ang Mo Kio', region: 'North-east', price4: 800000, price5: 950000, priceEA: 1020000, priceEM: 1080000, priceJ: 950000, lease: 60, mrt: 8, commute: 14, schools: 8, amenities: 8, growth: 7, note: 'Cross Island Line interchange coming' },
+      { name: 'Clementi', region: 'West', price4: 850000, price5: 990000, priceEA: 1080000, priceEM: 1120000, lease: 63, mrt: 8, commute: 20, schools: 9, amenities: 8, growth: 7, note: 'Strong schools; near one-north & NUS jobs' },
+      { name: 'Bukit Batok', region: 'West', price4: 660000, price5: 780000, priceEA: 930000, priceEM: 960000, lease: 68, mrt: 6, commute: 26, schools: 6, amenities: 6, growth: 6, note: 'Value pick; Jurong Region Line will help' },
+      { name: 'Jurong East', region: 'West', price4: 700000, price5: 830000, priceEA: 940000, priceEM: 970000, lease: 66, mrt: 8, commute: 25, schools: 6, amenities: 7, growth: 9, note: 'Jurong Lake District — biggest hub outside CBD' },
+      { name: 'Jurong West', region: 'West', price4: 620000, price5: 720000, priceEA: 860000, priceEM: 890000, priceJ: 780000, lease: 70, mrt: 5, commute: 32, schools: 6, amenities: 6, growth: 7, note: 'Cheapest west entry; JRL improves rail coverage' },
+      { name: 'Woodlands', region: 'North', price4: 640000, price5: 730000, priceEA: 840000, priceEM: 860000, priceJ: 800000, lease: 74, mrt: 6, commute: 32, schools: 6, amenities: 6, growth: 8, note: 'Woodlands Regional Centre + RTS Link to JB (2027)' },
+      { name: 'Yishun', region: 'North', price4: 620000, price5: 720000, priceEA: 870000, priceEM: 890000, priceJ: 850000, lease: 72, mrt: 6, commute: 28, schools: 6, amenities: 7, growth: 6, note: 'Long lease runway for the price; good parks' },
+      { name: 'Sembawang', region: 'North', price4: 600000, price5: 690000, priceEA: 900000, lease: 80, mrt: 5, commute: 34, schools: 5, amenities: 5, growth: 6, note: 'Youngest flats & longest leases at the lowest cost' },
+      { name: 'Tampines', region: 'East', price4: 700000, price5: 840000, priceEA: 1010000, priceEM: 1050000, priceJ: 900000, lease: 67, mrt: 8, commute: 26, schools: 8, amenities: 9, growth: 7, note: 'East regional hub; EWL + DTL, Cross Island Line coming' },
+      { name: 'Bedok', region: 'East', price4: 680000, price5: 820000, priceEA: 970000, priceEM: 1000000, priceJ: 880000, lease: 61, mrt: 7, commute: 22, schools: 7, amenities: 8, growth: 6, note: 'Mature east estate; great food, older leases common' },
+      { name: 'Pasir Ris', region: 'East', price4: 660000, price5: 780000, priceEA: 960000, priceEM: 990000, lease: 73, mrt: 6, commute: 32, schools: 6, amenities: 6, growth: 7, note: 'Beach & parks; Cross Island Line will cut commutes' },
+      { name: 'Sengkang', region: 'North-east', price4: 640000, price5: 730000, priceEA: 980000, lease: 84, mrt: 7, commute: 30, schools: 6, amenities: 7, growth: 7, note: 'Young flats, long leases; LRT feeds the NEL' },
+      { name: 'Punggol', region: 'North-east', price4: 650000, price5: 740000, lease: 87, mrt: 7, commute: 32, schools: 6, amenities: 7, growth: 8, note: 'Longest leases islandwide; Punggol Digital District jobs' },
+      { name: 'Hougang', region: 'North-east', price4: 660000, price5: 790000, priceEA: 960000, priceEM: 1000000, priceJ: 890000, lease: 67, mrt: 7, commute: 24, schools: 7, amenities: 7, growth: 7, note: 'Cross Island Line interchange coming' },
+      { name: 'Serangoon', region: 'North-east', price4: 750000, price5: 880000, priceEA: 990000, priceEM: 1030000, lease: 64, mrt: 8, commute: 18, schools: 8, amenities: 8, growth: 6, note: 'NEX + NEL/CCL interchange; strong schools nearby' },
+      { name: 'Bukit Merah', region: 'Central fringe', price4: 880000, price5: 1050000, lease: 62, mrt: 8, commute: 12, schools: 7, amenities: 8, growth: 7, note: 'City-fringe value vs Queenstown; Greater Southern Waterfront upside' },
+      { name: 'Bukit Panjang', region: 'West', price4: 600000, price5: 700000, priceEA: 870000, priceEM: 900000, lease: 71, mrt: 6, commute: 34, schools: 6, amenities: 6, growth: 5, note: 'DTL terminus + LRT; quiet and green' },
+      { name: 'Choa Chu Kang', region: 'West', price4: 620000, price5: 700000, priceEA: 860000, priceEM: 890000, lease: 71, mrt: 6, commute: 34, schools: 6, amenities: 6, growth: 6, note: 'Value pick; Jurong Region Line adds coverage' },
+      { name: 'Geylang', region: 'Central fringe', price4: 750000, price5: 880000, lease: 61, mrt: 8, commute: 12, schools: 6, amenities: 8, growth: 7, note: 'Underrated city-fringe; Paya Lebar hub next door' },
+      { name: 'Marine Parade', region: 'East coast', price4: 800000, price5: 950000, lease: 57, mrt: 7, commute: 18, schools: 7, amenities: 8, growth: 6, note: 'TEL finally on the doorstep; watch shorter leases' },
+      { name: 'Central Area', region: 'Central', price4: 1100000, price5: 1300000, lease: 64, mrt: 10, commute: 5, schools: 6, amenities: 9, growth: 7, note: 'City living; scarce supply, premium pricing' },
+      { name: 'Bukit Timah', region: 'Central', price4: 850000, price5: 1000000, priceEM: 1150000, lease: 60, mrt: 7, commute: 16, schools: 9, amenities: 6, growth: 5, note: 'Tiny HDB supply; elite school belt' }
+    ];
+  }
+
+  // ---------- finance ----------
+  fmt(n) { return '$' + Math.round(n).toLocaleString('en-SG'); }
+  fmtK(n) {
+    if (n >= 1000000) return '$' + (n / 1000000).toFixed(2) + 'M';
+    return '$' + Math.round(n / 1000) + 'k';
+  }
+
+  ehg(income) {
+    // Indicative EHG (couples, first-timer, resale) tiers — confirm via HFE
+    if (income <= 1500) return 120000;
+    const tiers = [[2000,110000],[2500,100000],[3000,90000],[3500,85000],[4000,80000],[4500,75000],[5000,70000],[5500,65000],[6000,60000],[6500,55000],[7000,50000],[7500,45000],[8000,40000],[8500,35000],[9000,30000]];
+    for (const [cap, amt] of tiers) if (income <= cap) return amt;
+    return 0;
+  }
+
+  bsd(p) {
+    let d = 0, rem = p;
+    const bands = [[180000, .01], [180000, .02], [640000, .03], [500000, .04], [1500000, .05], [Infinity, .06]];
+    for (const [w, r] of bands) { const a = Math.min(rem, w); d += a * r; rem -= a; if (rem <= 0) break; }
+    return d;
+  }
+
+  loanMax(pmt, ratePct, years) {
+    const r = ratePct / 100 / 12, n = years * 12;
+    if (pmt <= 0) return 0;
+    return pmt * (1 - Math.pow(1 + r, -n)) / r;
+  }
+
+  pmtFor(loan, ratePct, years) {
+    const r = ratePct / 100 / 12, n = years * 12;
+    return loan * r / (1 - Math.pow(1 + r, -n));
+  }
+
+  maxPrice(loanCeil, funds, ltv) {
+    // p = min(funds-after-costs / (1-ltv), loanCeil + funds-after-costs), iterate BSD
+    let p = 800000;
+    for (let i = 0; i < 4; i++) {
+      const equity = Math.max(0, funds - this.bsd(p) - 3300);
+      p = Math.min(equity / (1 - ltv), loanCeil + equity);
+    }
+    return Math.max(0, p);
+  }
+
+  // ---------- render ----------
+  renderVals() {
+    const S = this.state, inp = S.inp, w = S.w, accent = this.props.accent ?? '#C8402F';
+    const towns = this.towns();
+    const setInp = (k, num) => (e) => {
+      const v = num ? (parseFloat(e.target.value) || 0) : e.target.value;
+      this.setState(s => ({ inp: { ...s.inp, [k]: v } }));
+    };
+    const setW = (k) => (e) => this.setState(s => ({ w: { ...s.w, [k]: parseInt(e.target.value) } }));
+    const setF = (k, kind) => (e) => {
+      const v = kind === 'num' ? (parseFloat(e.target.value) || 0) : kind === 'chk' ? e.target.checked : e.target.value;
+      this.setState(s => ({ f: { ...s.f, [k]: v } }));
+    };
+
+    // grants
+    const ehg = this.ehg(inp.income);
+    const familyGrant = inp.income > 14000 ? 0 : (inp.flatType === '4' ? 80000 : 50000);
+    const phg = inp.parents === 'with' ? 30000 : inp.parents === 'near' ? 20000 : 0;
+    const grants = ehg + familyGrant + phg;
+
+    // loans
+    const msrPmt = 0.30 * inp.income;
+    const tdsrPmt = Math.max(0, 0.55 * inp.income - inp.debts);
+    const pmtCap = Math.min(msrPmt, tdsrPmt);
+    const funds = inp.cash + inp.cpf + grants;
+
+    const hdbYears = Math.min(inp.tenure, 25);
+    const bankYears = Math.min(inp.tenure, 30);
+    const hdbEligible = inp.income <= 14000;
+    const hdbLoanCeil = hdbEligible ? this.loanMax(pmtCap, 2.6, hdbYears) : 0;
+    const bankStress = Math.max(inp.bankRate, 4.0); // banks stress-test ~4%
+    const bankLoanCeil = this.loanMax(pmtCap, bankStress, bankYears);
+
+    const hdbMax = this.maxPrice(hdbLoanCeil, funds, 0.75);
+    const bankMax = this.maxPrice(bankLoanCeil, funds, 0.75);
+    const hdbIsBetter = hdbMax >= bankMax;
+    const maxP = Math.max(hdbMax, bankMax);
+    const betterYears = hdbIsBetter ? hdbYears : bankYears;
+    const betterRate = hdbIsBetter ? 2.6 : inp.bankRate;
+    const loanUsed = Math.min(0.75 * maxP, hdbIsBetter ? hdbLoanCeil : bankLoanCeil);
+    const pmtAtMax = this.pmtFor(loanUsed, betterRate, betterYears);
+    const bsdAtMax = this.bsd(maxP);
+
+    // effective budget cap for all affordability checks
+    const effBudget = S.budgetMode === 'custom' ? (parseFloat(S.customBudget) || maxP) : maxP;
+
+    // CPF accrued interest projection
+    const cpfLump = inp.cpf + grants;
+    const cpfYrs = S.cpfYears;
+    const mR = 0.025 / 12;
+    const growLump = cpfLump * Math.pow(1.025, cpfYrs);
+    let instTotal = 0, instFV = 0;
+    if (S.cpfPay) {
+      const payYrs = Math.min(cpfYrs, betterYears);
+      const n = payYrs * 12;
+      instTotal = pmtAtMax * n;
+      instFV = pmtAtMax * ((Math.pow(1 + mR, n) - 1) / mR) * Math.pow(1.025, Math.max(0, cpfYrs - payYrs));
+    }
+    const cpfRefund = growLump + instFV;
+    const cpfAccrued = cpfRefund - cpfLump - instTotal;
+
+    const total = loanUsed + funds || 1;
+    const pct = (x) => Math.max(0, Math.min(100, x / total * 100)).toFixed(1);
+
+    // towns ranking
+    const ft = inp.flatType;
+    const fti = this.ftInfo()[ft] || this.ftInfo()['4'];
+    const priceOf = (t) => t[fti.key];
+    const availTowns = towns.filter(t => priceOf(t));
+    const missingTowns = towns.filter(t => !priceOf(t));
+    const prices = availTowns.map(t => priceOf(t));
+    const pMin = Math.min(...prices), pMax = Math.max(...prices);
+    const lMin = Math.min(...availTowns.map(t => t.lease)), lMax = Math.max(...availTowns.map(t => t.lease));
+    const wSum = w.value + w.mrt + w.lease + w.schools + w.amenities + w.growth || 1;
+    const scored = availTowns.map(t => {
+      const price = priceOf(t);
+      const nValue = 1 - (price - pMin) / (pMax - pMin || 1);
+      const nLease = (t.lease - lMin) / (lMax - lMin || 1);
+      const raw = (w.value * nValue + w.mrt * (t.mrt / 10) + w.lease * nLease + w.schools * (t.schools / 10) + w.amenities * (t.amenities / 10) + w.growth * (t.growth / 10)) / wSum;
+      return { ...t, price, raw };
+    });
+    const order = [...scored].sort((a, b) => b.raw - a.raw);
+    const rankOf = {}; order.forEach((t, i) => { rankOf[t.name] = i; });
+    const rankedTowns = scored.map(t => {
+      const affordable = t.price <= effBudget;
+      const cmpOn = S.compare.includes(t.name);
+      return {
+        name: t.name, region: t.region, commute: t.commute, note: t.note,
+        rank: rankOf[t.name] + 1, y: rankOf[t.name] * 100,
+        priceFmt: this.fmtK(t.price), affordable,
+        psmFmt: '$' + Math.round(t.price / fti.sqm).toLocaleString('en-SG'),
+        priceColor: affordable ? '#1A1D1F' : '#B0543F',
+        score: Math.round(t.raw * 100), scorePct: Math.round(t.raw * 100),
+        openTx: () => this.openTx(t.name),
+        cmpOn, cmpIcon: cmpOn ? '✓' : '+',
+        cmpBorder: cmpOn ? accent : '#D8D0BF', cmpBg: cmpOn ? accent : '#FFF', cmpColor: cmpOn ? '#FFF' : '#8C8474',
+        cmpToggle: (e) => {
+          e.stopPropagation();
+          this.setState(s => ({
+            compare: s.compare.includes(t.name)
+              ? s.compare.filter(n => n !== t.name)
+              : (s.compare.length >= 4 ? s.compare : [...s.compare, t.name])
+          }));
+        }
+      };
+    });
+
+    // side-by-side comparison
+    const cmpSel = S.compare.map(n => scored.find(t => t.name === n)).filter(Boolean);
+    const bestOf = (fn, min) => {
+      if (!cmpSel.length) return null;
+      const vals = cmpSel.map(fn);
+      return min ? Math.min(...vals) : Math.max(...vals);
+    };
+    const bPrice = bestOf(t => t.price, true), bLease = bestOf(t => t.lease), bCommute = bestOf(t => t.commute, true),
+      bMrt = bestOf(t => t.mrt), bSchools = bestOf(t => t.schools), bAmen = bestOf(t => t.amenities),
+      bGrowth = bestOf(t => t.growth), bRaw = bestOf(t => t.raw);
+    const hl = (isBest) => ({ w: isBest ? '700' : '500', c: isBest ? '#C8402F' : '#1A1D1F' });
+    const cmpCols = cmpSel.map(t => {
+      const affordable = t.price <= effBudget;
+      const hp = hl(t.price === bPrice), hle = hl(t.lease === bLease), hc = hl(t.commute === bCommute),
+        hm = hl(t.mrt === bMrt), hs = hl(t.schools === bSchools), ha = hl(t.amenities === bAmen),
+        hg = hl(t.growth === bGrowth);
+      return {
+        name: t.name, region: t.region, note: t.note,
+        score: Math.round(t.raw * 100), scoreC: t.raw === bRaw ? '#C8402F' : '#1A1D1F',
+        priceFmt: this.fmtK(t.price), priceW: hp.w, priceC: hp.c,
+        affordLabel: affordable ? 'Within cap' : 'Over by ' + this.fmtK(t.price - effBudget),
+        affordC: affordable ? '#2E7D46' : '#B0543F',
+        lease: t.lease, leaseW: hle.w, leaseC: hle.c,
+        commute: t.commute, commuteW: hc.w, commuteC: hc.c,
+        mrt: t.mrt, mrtW: hm.w, mrtC: hm.c,
+        schools: t.schools, schoolsW: hs.w, schoolsC: hs.c,
+        amenities: t.amenities, amenW: ha.w, amenC: ha.c,
+        growth: t.growth, growthW: hg.w, growthC: hg.c
+      };
+    });
+
+    // transactions drawer (with size filter)
+    const tx = S.tx;
+    const sizeDefs = [['all', 'All sizes', 0, 9999], ['s', '< 90 sqm', 0, 89], ['m', '90–110', 90, 110], ['l', '111–140', 111, 140], ['xl', '140+', 141, 9999]];
+    const sizeSel = S.txSizeFilter || 'all';
+    const sizeDef = sizeDefs.find(d => d[0] === sizeSel) || sizeDefs[0];
+    const fltRows = tx.rows.filter(r => {
+      const s = Math.round(parseFloat(r.floor_area_sqm) || 0);
+      return s >= sizeDef[2] && s <= sizeDef[3];
+    });
+    const statsRows = fltRows.length ? fltRows : tx.rows;
+    const txPrices = statsRows.map(r => parseFloat(r.resale_price)).filter(n => !isNaN(n)).sort((a, b) => a - b);
+    const txMedian = txPrices.length ? txPrices[Math.floor(txPrices.length / 2)] : 0;
+    const txPsmList = statsRows.map(r => {
+      const p = parseFloat(r.resale_price) || 0, s = parseFloat(r.floor_area_sqm) || 0;
+      return s ? p / s : 0;
+    }).filter(Boolean).sort((a, b) => a - b);
+    const txPsm = txPsmList.length ? txPsmList[Math.floor(txPsmList.length / 2)] : 0;
+    const txTownData = towns.find(t => t.name === tx.town);
+    const txIndic = txTownData ? (tx.flatType === '4' ? txTownData.price4 : txTownData.price5) : 0;
+    const txDelta = txMedian && txIndic ? txMedian - txIndic : 0;
+    const txRows = fltRows.map(r => {
+      const p = parseFloat(r.resale_price) || 0;
+      const leaseM = String(r.remaining_lease || '').match(/(\d+)\s*year/);
+      const mo = String(r.month || '');
+      const sqmVal = Math.round(parseFloat(r.floor_area_sqm) || 0);
+      return {
+        addr: 'Blk ' + r.block + ' ' + String(r.street_name || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()),
+        month: mo, storey: r.storey_range ? String(r.storey_range).toLowerCase().replace(' to ', '–') : '—',
+        sqm: sqmVal,
+        psmFmt: sqmVal ? '$' + Math.round(p / sqmVal).toLocaleString('en-SG') + '/sqm' : '',
+        leaseLeft: leaseM ? leaseM[1] + ' yrs' : String(r.remaining_lease || '—'),
+        priceFmt: this.fmt(p), priceColor: p > effBudget ? '#B0543F' : '#1A1D1F',
+        modelNote: (tx.flatType === 'EA' || tx.flatType === 'EM' || tx.flatType === 'J') && r.flat_model ? ' · ' + r.flat_model : '',
+        mrt: this.mrtLabelFor(r)
+      };
+    });
+
+    // COV helper
+    const covAskN = parseFloat(S.covAsk) || 0;
+    const covReady = covAskN >= 100000 && txMedian > 0;
+    const covDelta = covAskN - txMedian;
+    const covDeltaPct = txMedian ? (covDelta / txMedian * 100) : 0;
+    const covCash = Math.max(0, covDelta);
+    let covTip = '';
+    if (covReady) {
+      if (covDeltaPct > 8) covTip = 'Asking is well above what comparable flats actually sold for. Unless this unit is clearly superior (storey, view, renovation), open near the comps median (' + this.fmtK(txMedian) + ') and let the seller justify the gap — and budget the COV in cash if you proceed.';
+      else if (covDeltaPct > 2) covTip = 'Asking is moderately above recent comps — normal for a well-kept unit. A fair opening offer is around ' + this.fmtK(txMedian) + '–' + this.fmtK(txMedian * 1.02) + '; keep some cash aside in case valuation lands at the comps level.';
+      else if (covDeltaPct >= -2) covTip = 'Asking is right at the recent comps level — COV risk is low. Verify the unit\'s storey and condition match the comps you\'re seeing here.';
+      else covTip = 'Asking is below recent comps — either a motivated seller or something to check carefully (lease, storey, condition, surroundings). Low COV risk; move quickly if it checks out.';
+    }
+
+    // shortlist scoring
+    const townByName = {}; towns.forEach(t => { townByName[t.name] = t; });
+    const scoredFlats = S.shortlist.map((fl, idx) => {
+      const t = townByName[fl.town] || towns[5];
+      const nPrice = Math.max(0, Math.min(1, 1 - (fl.price - 500000) / 700000));
+      const nLease = Math.max(0, Math.min(1, (fl.lease - 45) / 50));
+      const nMrt = Math.max(0, Math.min(1, 1 - (fl.mrtWalk - 2) / 16));
+      const nFloor = fl.floor === 'high' ? 1 : fl.floor === 'mid' ? 0.6 : 0.25;
+      const nSchool = fl.school1km ? 1 : 0;
+      const amen = (t.amenities / 10 + (fl.unblocked ? 0.25 : 0)) / 1.25;
+      const raw = (w.value * nPrice + w.mrt * nMrt + w.lease * nLease + w.schools * nSchool + w.amenities * Math.min(1, amen) + w.growth * (t.growth / 10)) / wSum;
+      const score = Math.round(raw * 100);
+      const affordable = fl.price <= effBudget;
+      const overBy = fl.price - effBudget;
+      const remarks = [];
+      if (fl.nearParents && phg === 0) remarks.push('Near parents — could unlock $20k PHG (set it in Budget tab)');
+      if (fl.lease < 60) remarks.push('Lease under 60 yrs — check CPF usage limits for your ages');
+      if (fl.mrtWalk <= 5) remarks.push('Excellent MRT access');
+      if (fl.floor === 'high' && fl.unblocked) remarks.push('High floor + unblocked — strong resale story');
+      return {
+        ...fl, score,
+        scoreColor: score >= 70 ? '#2E7D46' : score >= 50 ? '#B07A1F' : '#B0543F',
+        priceFmt: this.fmt(fl.price),
+        floorLabel: fl.floor,
+        affordLabel: affordable ? 'Within budget' : 'Over by ' + this.fmtK(overBy),
+        affordBg: affordable ? '#E3EFE6' : '#F6E3DE', affordColor: affordable ? '#2E7D46' : '#B0543F',
+        remark: remarks.join(' · ') || 'No flags — compare against your other contenders',
+        remove: () => this.saveList(S.shortlist.filter((_, i) => i !== idx)),
+        passing: S.passingIdx === idx,
+        startPass: () => this.setState({ passingIdx: idx, passReason: '' }),
+        confirmPass: () => {
+          const reason = (this.state.passReason || '').trim() || 'No reason recorded';
+          const entry = { flat: { ...fl }, reason, date: new Date().toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' }) };
+          this.saveDecisions([entry, ...this.state.decisions]);
+          this.saveList(this.state.shortlist.filter((_, i) => i !== idx));
+          this.setState({ passingIdx: -1, passReason: '' });
+        }
+      };
+    }).sort((a, b) => b.score - a.score);
+
+    // commute matrix
+    const commuteRows = S.shortlist.map(fl => {
+      const st = this.townStation(fl.town);
+      const mk = (dest) => {
+        const train = this.trainMins(st, dest);
+        const total = fl.mrtWalk + train + 5;
+        return { total, detail: fl.mrtWalk + ' walk + ' + train + ' rail via ' + st, color: total <= 35 ? '#2E7D46' : total <= 50 ? '#B07A1F' : '#B0543F' };
+      };
+      const a = mk(S.workA), b = mk(S.workB);
+      return {
+        label: fl.label, town: fl.town,
+        aTotal: a.total, aDetail: a.detail, aColor: a.color,
+        bTotal: b.total, bDetail: b.detail, bColor: b.color
+      };
+    });
+
+    // decision log
+    const decisionRows = S.decisions.map((d, i) => ({
+      label: d.flat.label, town: d.flat.town, priceFmt: this.fmt(d.flat.price),
+      reason: d.reason, date: d.date,
+      restore: () => { this.saveList([...this.state.shortlist, d.flat]); this.saveDecisions(this.state.decisions.filter((_, j) => j !== i)); },
+      forget: () => this.saveDecisions(this.state.decisions.filter((_, j) => j !== i))
+    }));
+
+    // monthly cashflow after keys
+    const cfLoan = Math.min(0.75 * effBudget, hdbIsBetter ? hdbLoanCeil : bankLoanCeil);
+    const cfPmt = this.pmtFor(cfLoan, betterRate, betterYears);
+    const bigFlat = ft === 'EA' || ft === 'EM' || ft === 'J';
+    const cfScc = ft === '4' ? 78 : bigFlat ? 105 : 93;
+    const cfUtil = ft === '4' ? 220 : bigFlat ? 300 : 250, cfIns = 45;
+    const cfTax = ft === '4' ? 8 : bigFlat ? 21 : 13;
+    const cfTotal = cfPmt + cfScc + cfUtil + cfTax + cfIns;
+    const cfOa = 2 * Math.min(inp.income / 2, 8000) * 0.2306;
+    const cfCover = Math.min(cfOa, cfPmt);
+    const cfCashOut = cfTotal - cfCover;
+    const cfPct = inp.income > 0 ? cfTotal / inp.income * 100 : 0;
+
+    // price trend (last 3 years)
+    const tr = S.trend;
+    const trendActive = tx.open && tr.key === tx.town + '|' + tx.flatType;
+    const cutoff = new Date(); cutoff.setMonth(cutoff.getMonth() - 36);
+    const cutoffStr = cutoff.toISOString().slice(0, 7);
+    const byMonth = {};
+    if (trendActive) for (const r of tr.rows) {
+      const m = String(r.month || '');
+      if (m < cutoffStr) continue;
+      (byMonth[m] = byMonth[m] || []).push(parseFloat(r.resale_price) || 0);
+    }
+    const trMonths = Object.keys(byMonth).sort();
+    const trMedians = trMonths.map(m => { const a = byMonth[m].sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; });
+    const trSmooth = trMedians.map((v, i) => {
+      const win = trMedians.slice(Math.max(0, i - 1), Math.min(trMedians.length, i + 2));
+      return win.reduce((s, x) => s + x, 0) / win.length;
+    });
+    const trendReady = trendActive && !tr.loading && trMonths.length >= 8;
+    let trendPts = '', trendArea = '', trendChangeFmt = '', trendChangeColor = '#6B6459', trendLo = 0, trendHi = 0;
+    if (trendReady) {
+      trendLo = Math.min(...trSmooth); trendHi = Math.max(...trSmooth);
+      const span = trendHi - trendLo || 1;
+      const pxX = (i) => 6 + i / (trSmooth.length - 1) * 388;
+      const pxY = (v) => 110 - (v - trendLo) / span * 96;
+      trendPts = trSmooth.map((v, i) => pxX(i).toFixed(1) + ',' + pxY(v).toFixed(1)).join(' ');
+      trendArea = 'M' + trSmooth.map((v, i) => pxX(i).toFixed(1) + ' ' + pxY(v).toFixed(1)).join(' L') + ' L394 114 L6 114 Z';
+      const chg = (trSmooth[trSmooth.length - 1] - trSmooth[0]) / trSmooth[0] * 100;
+      trendChangeFmt = (chg >= 0 ? '+' : '') + chg.toFixed(1) + '% over 3 yrs';
+      trendChangeColor = chg > 1 ? '#B0543F' : chg < -1 ? '#2E7D46' : '#6B6459';
+    }
+
+    // lease decay + storey analytics (same 3-yr dataset)
+    const anRows = trendActive && !tr.loading ? tr.rows.filter(r => String(r.month || '') >= cutoffStr) : [];
+    const leaseYrs = (r) => { const m = String(r.remaining_lease || '').match(/(\d+)/); return m ? parseInt(m[1]) : 0; };
+    const psmOf = (r) => { const p = parseFloat(r.resale_price) || 0, s = parseFloat(r.floor_area_sqm) || 0; return s ? p / s : 0; };
+    const med = (arr) => { if (!arr.length) return 0; const s = [...arr].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
+    const lBuckets = [[40, 59, '< 60 yrs'], [60, 69, '60–69'], [70, 79, '70–79'], [80, 89, '80–89'], [90, 99, '90+ yrs']];
+    const leaseBarsRaw = lBuckets.map(([lo, hi, label]) => {
+      const vals = anRows.filter(r => { const y = leaseYrs(r); return y >= lo && y <= hi; }).map(psmOf).filter(Boolean);
+      return { label, n: vals.length, psm: med(vals) };
+    }).filter(b => b.n >= 5);
+    const maxLeasePsm = Math.max(...leaseBarsRaw.map(b => b.psm), 1);
+    const leaseBars = leaseBarsRaw.map(b => ({
+      label: b.label, n: b.n + ' sales',
+      psmFmt: '$' + Math.round(b.psm).toLocaleString('en-SG'),
+      pct: Math.round(b.psm / maxLeasePsm * 100)
+    }));
+    const regPts = anRows.map(r => [leaseYrs(r), psmOf(r)]).filter(p => p[0] > 0 && p[1] > 0);
+    let leaseImpact = '';
+    if (regPts.length >= 30 && leaseBarsRaw.length >= 2) {
+      const rn = regPts.length;
+      const mx = regPts.reduce((s, p) => s + p[0], 0) / rn, my = regPts.reduce((s, p) => s + p[1], 0) / rn;
+      let num = 0, den = 0;
+      regPts.forEach(([x, y]) => { num += (x - mx) * (y - my); den += (x - mx) * (x - mx); });
+      const slope = den ? num / den : 0;
+      const per10 = slope * 10, pct10 = my ? per10 / my * 100 : 0;
+      leaseImpact = slope > 0
+        ? 'Across ' + rn + ' sales in the last 3 years, every extra 10 years of lease adds roughly $' + Math.round(per10).toLocaleString('en-SG') + '/sqm (\u2248' + pct10.toFixed(1) + '%) in this town. Longer-lease flats are also newer builds \u2014 part of the gap is age and layout, not lease alone.'
+        : 'Lease length shows no clear price effect in this town\u2019s recent ' + rn + ' sales \u2014 storey, model and condition dominate at this sample size.';
+    }
+    const leaseReady = leaseBars.length >= 2 && !!leaseImpact;
+    const leaseThin = trendActive && !tr.loading && !leaseReady;
+    const leaseN = regPts.length ? regPts.length + ' sales · 3 yrs' : '';
+
+    const storeyOf = (r) => { const m = String(r.storey_range || '').match(/(\d+)/); return m ? parseInt(m[1]) : 0; };
+    const sBands = [[1, 3, '01–03'], [4, 6, '04–06'], [7, 9, '07–09'], [10, 12, '10–12'], [13, 15, '13–15'], [16, 99, '16+']];
+    const allPsmMed = med(anRows.map(psmOf).filter(Boolean));
+    const storeyBarsRaw = sBands.map(([lo, hi, label]) => {
+      const rs = anRows.filter(r => { const s2 = storeyOf(r); return s2 >= lo && s2 <= hi; });
+      return { label, n: rs.length, psm: med(rs.map(psmOf).filter(Boolean)), price: med(rs.map(r => parseFloat(r.resale_price) || 0).filter(Boolean)) };
+    }).filter(b => b.n >= 5);
+    const maxStPsm = Math.max(...storeyBarsRaw.map(b => b.psm), 1);
+    const storeyBars = storeyBarsRaw.map(b => {
+      const d = allPsmMed ? (b.psm - allPsmMed) / allPsmMed * 100 : 0;
+      return {
+        label: b.label, n: b.n + ' sales',
+        pct: Math.round(b.psm / maxStPsm * 100),
+        priceFmt: this.fmtK(b.price),
+        delta: (d >= 0 ? '+' : '') + d.toFixed(1) + '%',
+        deltaColor: d > 1 ? '#B0543F' : d < -1 ? '#2E7D46' : '#8C8474'
+      };
+    });
+    const storeyReady = storeyBars.length >= 2;
+    const storeyThin = trendActive && !tr.loading && !storeyReady;
+
+    // policies
+    const polFilter = S.polFilter || 'all';
+    const polCats = [['all', 'All'], ['eligibility', 'Eligibility'], ['grants', 'Grants'], ['financing', 'Financing'], ['bto', 'Buying new (BTO)'], ['resale', 'Buying resale'], ['after', 'After you buy']];
+    const polPills = polCats.map(([k, label]) => {
+      const on = polFilter === k;
+      return { label, pick: () => this.setState({ polFilter: k }), border: on ? accent : '#D8D0BF', bg: on ? accent : '#FFF', color: on ? '#FFF' : '#4A463E' };
+    });
+    const polSections = this.policiesData().filter(sec => polFilter === 'all' || sec.cat === polFilter).map(sec => ({
+      ...sec, hasTag: !!sec.tag, hasLink: !!sec.link,
+      items: sec.items.map(it => ({ ...it, hasTag: !!it.tag }))
+    }));
+
+    const tab = S.tab;
+    const tabStyle = (name) => ({
+      [name + 'Weight']: tab === name.replace('tab', '').toLowerCase() ? 700 : 500
+    });
+    const tabProps = (key, name) => ({
+      ['tab' + key + 'Weight']: tab === name ? '700' : '500',
+      ['tab' + key + 'Color']: tab === name ? '#1A1D1F' : '#6B6459',
+      ['tab' + key + 'Border']: tab === name ? accent : 'transparent'
+    });
+
+    return {
+      accent,
+      inp: { ...inp }, w: { ...w }, f: { ...S.f },
+      bankRateFmt: inp.bankRate.toFixed(2),
+      // tabs
+      goPlan: () => this.setState({ tab: 'plan' }),
+      goTowns: () => this.setState({ tab: 'towns' }),
+      goShortlist: () => this.setState({ tab: 'shortlist' }),
+      goProcess: () => this.setState({ tab: 'process' }),
+      goPolicies: () => this.setState({ tab: 'policies' }),
+      showPlan: tab === 'plan', showTowns: tab === 'towns', showShortlist: tab === 'shortlist', showProcess: tab === 'process', showPolicies: tab === 'policies',
+      ...tabProps('Plan', 'plan'), ...tabProps('Towns', 'towns'), ...tabProps('Short', 'shortlist'), ...tabProps('Proc', 'process'), ...tabProps('Pol', 'policies'),
+      polPills, polSections,
+      // input handlers
+      onIncome: setInp('income', true), onDebts: setInp('debts', true), onCash: setInp('cash', true), onCpf: setInp('cpf', true),
+      onFlatType: setInp('flatType', false), onParents: setInp('parents', false), onTenure: setInp('tenure', true), onBankRate: setInp('bankRate', true),
+      // grants
+      ehgFmt: this.fmt(ehg), familyGrantFmt: this.fmt(familyGrant), phgFmt: this.fmt(phg), grantsFmt: this.fmt(grants),
+      // buying power
+      maxPriceFmt: this.fmtK(maxP), betterRoute: hdbIsBetter ? 'HDB loan' : 'bank loan',
+      // budget cap
+      budgetIsCustom: S.budgetMode === 'custom',
+      setBudgetAuto: () => this.setState({ budgetMode: 'auto' }),
+      setBudgetCustom: () => this.setState({ budgetMode: 'custom' }),
+      bAutoBorder: S.budgetMode === 'auto' ? accent : '#D8D0BF', bAutoBg: S.budgetMode === 'auto' ? accent : '#FFF', bAutoColor: S.budgetMode === 'auto' ? '#FFF' : '#4A463E',
+      bCustBorder: S.budgetMode === 'custom' ? accent : '#D8D0BF', bCustBg: S.budgetMode === 'custom' ? accent : '#FFF', bCustColor: S.budgetMode === 'custom' ? '#FFF' : '#4A463E',
+      customBudget: S.customBudget,
+      onCustomBudget: (e) => this.setState({ customBudget: parseFloat(e.target.value) || 0 }),
+      effBudgetFmt: this.fmtK(effBudget),
+      // CPF accrued interest
+      cpfYears: S.cpfYears, onCpfYears: (e) => this.setState({ cpfYears: parseInt(e.target.value) }),
+      cpfPay: S.cpfPay, onCpfPay: (e) => this.setState({ cpfPay: e.target.checked }),
+      cpfLumpFmt: this.fmt(cpfLump), cpfInstFmt: this.fmt(instTotal),
+      cpfAccruedFmt: this.fmt(cpfAccrued), cpfRefundFmt: this.fmt(cpfRefund),
+      // price trend
+      trendLoading: trendActive && tr.loading, trendReady,
+      trendThin: trendActive && !tr.loading && trMonths.length < 8,
+      trendPts, trendArea, trendChangeFmt, trendChangeColor,
+      trendLoFmt: this.fmtK(trendLo), trendHiFmt: this.fmtK(trendHi),
+      trendFromLabel: trMonths[0] || '', trendToLabel: trMonths[trMonths.length - 1] || '',
+      leaseBars, leaseReady, leaseThin, leaseImpact, leaseN,
+      storeyBars, storeyReady, storeyThin,
+      sizeBtns: sizeDefs.map(([k, label]) => {
+        const on = sizeSel === k;
+        return { label, pick: () => this.setState({ txSizeFilter: k }), border: on ? accent : '#D8D0BF', bg: on ? accent : '#FFF', color: on ? '#FFF' : '#4A463E' };
+      }),
+      sizeEmptyShow: sizeSel !== 'all' && tx.rows.length > 0 && fltRows.length === 0,
+      barLoanPct: pct(loanUsed), barCpfPct: pct(inp.cpf), barCashPct: pct(inp.cash), barGrantPct: pct(grants),
+      loanUsedFmt: this.fmtK(loanUsed), cpfFmt: this.fmtK(inp.cpf), cashFmt: this.fmtK(inp.cash),
+      bsdFmt: this.fmt(bsdAtMax), pmtAtMaxFmt: this.fmt(pmtAtMax) + '/mo',
+      hdbMaxFmt: hdbEligible ? this.fmtK(hdbMax) : 'Not eligible', bankMaxFmt: this.fmtK(bankMax),
+      hdbPmtFmt: hdbEligible ? this.fmt(this.pmtFor(Math.min(0.75 * hdbMax, hdbLoanCeil), 2.6, hdbYears)) : '— (income > $14k)',
+      bankPmtFmt: this.fmt(this.pmtFor(Math.min(0.75 * bankMax, bankLoanCeil), inp.bankRate, bankYears)),
+      bankCashMinFmt: this.fmtK(0.05 * bankMax),
+      hdbIsBetter: hdbIsBetter && hdbEligible, bankIsBetter: !hdbIsBetter,
+      hdbCardBorder: hdbIsBetter && hdbEligible ? accent : '#E5DECF',
+      bankCardBorder: !hdbIsBetter ? accent : '#E5DECF',
+      // towns
+      onWValue: setW('value'), onWMrt: setW('mrt'), onWLease: setW('lease'), onWSchools: setW('schools'), onWAmenities: setW('amenities'), onWGrowth: setW('growth'),
+      ftBtns: ['4', '5', 'EA', 'EM', 'J'].map(k => {
+        const on = ft === k;
+        return {
+          label: this.ftInfo()[k].short,
+          pick: () => this.setState(s => ({ inp: { ...s.inp, flatType: k } })),
+          border: on ? accent : '#D8D0BF', bg: on ? accent : '#FFF', color: on ? '#FFF' : '#4A463E'
+        };
+      }),
+      flatLabel: fti.label,
+      thinMarket: ft === 'EA' || ft === 'EM' || ft === 'J',
+      thinNote: ft === 'J'
+        ? 'Jumbo flats are 1980s\u201390s conversions of adjoined smaller flats — only a few dozen transact islandwide each year, mostly in Yishun, Woodlands and Jurong West. Treat medians as rough guides and click a town for its actual sales.'
+        : 'Executive flats stopped being built around 2000 — only a handful change hands per town each month, so medians swing. Click a town to see its actual registered sales.',
+      hasMissingTowns: (ft === 'EA' || ft === 'EM' || ft === 'J') && missingTowns.length > 0,
+      missingTownNames: missingTowns.map(t => t.name).join(', '),
+      rankedTowns, rankListHeight: availTowns.length * 100,
+      // compare
+      cmpBarShow: S.compare.length > 0 && !S.cmpOpen && tab === 'towns',
+      cmpChips: S.compare.map(n => ({ name: n, remove: () => this.setState(s => ({ compare: s.compare.filter(x => x !== n) })) })),
+      cmpCount: S.compare.length, cmpCols,
+      cmpOpen: S.cmpOpen && cmpCols.length > 0,
+      openCompare: () => this.setState({ cmpOpen: true }),
+      closeCompare: () => this.setState({ cmpOpen: false }),
+      // shareable summary
+      sumOpen: S.sumOpen,
+      openSummary: () => this.setState({ sumOpen: true }),
+      closeSummary: () => this.setState({ sumOpen: false }),
+      sumDate: new Date().toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' }),
+      sumWeights: 'MRT & commute ' + w.mrt + ' · Price value ' + w.value + ' · Lease ' + w.lease + ' · Schools ' + w.schools + ' · Amenities ' + w.amenities + ' · Growth ' + w.growth + ' (out of 100 each)',
+      sumTowns: order.slice(0, 5).map((t, i) => ({
+        rank: i + 1, name: t.name, priceFmt: this.fmtK(t.price), score: Math.round(t.raw * 100),
+        affordLabel: t.price <= effBudget ? 'within cap' : 'over cap',
+        affordC: t.price <= effBudget ? '#2E7D46' : '#B0543F'
+      })),
+      sumHasFlats: S.shortlist.length > 0,
+      printSummary: () => window.print(),
+      copyLabel: S.copied ? 'Copied ✓' : 'Copy as text',
+      copySummary: () => {
+        const lines = [];
+        lines.push('OUR HDB RESALE PLAN — ' + new Date().toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' }));
+        lines.push('');
+        lines.push('Buying power: ' + this.fmtK(maxP) + ' via ' + (hdbIsBetter ? 'HDB loan' : 'bank loan') + ' (repay ' + this.fmt(pmtAtMax) + '/mo)');
+        lines.push('Planning cap: ' + this.fmtK(effBudget));
+        lines.push('Grants: ' + this.fmt(grants) + ' (EHG ' + this.fmt(ehg) + ', Family ' + this.fmt(familyGrant) + ', Proximity ' + this.fmt(phg) + ')');
+        lines.push('Cash ' + this.fmtK(inp.cash) + ' · CPF OA ' + this.fmtK(inp.cpf));
+        lines.push('');
+        lines.push('Priorities: MRT ' + w.mrt + ', Price ' + w.value + ', Lease ' + w.lease + ', Schools ' + w.schools + ', Amenities ' + w.amenities + ', Growth ' + w.growth);
+        lines.push('');
+        lines.push('TOP TOWNS (' + fti.label + ' medians):');
+        order.slice(0, 5).forEach((t, i) => {
+          lines.push((i + 1) + '. ' + t.name + ' — ' + this.fmtK(t.price) + ', score ' + Math.round(t.raw * 100) + (t.price <= effBudget ? ' (within cap)' : ' (over cap)'));
+        });
+        if (S.shortlist.length) {
+          lines.push('');
+          lines.push('SHORTLISTED FLATS:');
+          scoredFlats.forEach(s => {
+            lines.push('- ' + s.label + ' (' + s.town + ') — ' + s.priceFmt + ', ' + s.lease + ' yrs lease, ' + s.mrtWalk + ' min to MRT — score ' + s.score + ', ' + s.affordLabel.toLowerCase());
+          });
+        }
+        lines.push('');
+        lines.push('Estimates only — grants confirmed via HFE letter. Made with Flatplan.');
+        try { navigator.clipboard.writeText(lines.join('\n')); } catch (e) {}
+        this.setState({ copied: true });
+        setTimeout(() => this.setState({ copied: false }), 2000);
+      },
+      // transactions drawer
+      txOpen: tx.open, txTown: tx.town,
+      txFlatLabel: (this.ftInfo()[tx.flatType] || this.ftInfo()['4']).label + ' resale',
+      txLoading: tx.loading, txHasError: tx.error,
+      txReady: !tx.loading && !tx.error && tx.rows.length > 0,
+      txNoData: tx.open && !tx.loading && !tx.error && tx.rows.length === 0,
+      txRows, txMedianFmt: this.fmtK(txMedian),
+      txPsmFmt: txPsm ? '$' + Math.round(txPsm).toLocaleString('en-SG') : '—',
+      mapRef: this.mapRefCb(),
+      drawerWidth: S.mapBig ? 'min(1060px, 96vw)' : '460px',
+      mapHeight: S.mapBig ? 'min(62vh, 640px)' : '300px',
+      mapSizeLabel: S.mapBig ? '⤡ Shrink map' : '⤢ Enlarge map',
+      // heatmap + COV
+      heatLabel: S.heatOn ? '◉ Heatmap on' : '○ Heatmap',
+      heatBtnBg: S.heatOn ? '#1A1D1F' : '#FFFDF8', heatBtnColor: S.heatOn ? '#FFFDF8' : '#1A1D1F',
+      toggleHeat: () => { this.setState(s => ({ heatOn: !s.heatOn })); setTimeout(() => this.updateMarkers(), 0); },
+      covAsk: S.covAsk,
+      onCovAsk: (e) => this.setState({ covAsk: e.target.value }),
+      covReady,
+      covDeltaFmt: (covDelta >= 0 ? '+' : '−') + this.fmtK(Math.abs(covDelta)).replace('$', '$') + ' (' + (covDeltaPct >= 0 ? '+' : '') + covDeltaPct.toFixed(1) + '%)',
+      covDeltaColor: covDeltaPct > 8 ? '#B0543F' : covDeltaPct > 2 ? '#B07A1F' : '#2E7D46',
+      covCashFmt: covCash > 0 ? '~' + this.fmtK(covCash) : 'Likely $0',
+      covCashColor: covCash > 50000 ? '#B0543F' : covCash > 0 ? '#B07A1F' : '#2E7D46',
+      covTip,
+      toggleMapSize: () => {
+        this.setState(s => ({ mapBig: !s.mapBig }));
+        // let the width/height transition finish, then re-measure and refit
+        setTimeout(() => { if (this._map) { this._map.invalidateSize(); this.updateMarkers(); } }, 400);
+      },
+      geoStatus: tx.geoLoading ? 'Locating blocks…' : ((tx.points || []).length ? (tx.points.length + ' of ' + tx.rows.length + ' sales mapped') : ''),
+      txCountLabel: 'median of ' + statsRows.length + ' registered sales' + (sizeSel !== 'all' && fltRows.length ? ' · ' + sizeDef[1] : ''),
+      txVsNote: txDelta === 0 ? '' : (txDelta > 0 ? this.fmtK(Math.abs(txDelta)) + ' above' : this.fmtK(Math.abs(txDelta)) + ' below') + ' the app\'s indicative median',
+      closeTx: () => this.setState(s => ({ tx: { ...s.tx, open: false } })),
+      // quick-add
+      paste: S.paste,
+      onPaste: (e) => this.setState({ paste: e.target.value }),
+      parsePaste: () => this.parsePasteText(),
+      parseMsg: S.parseMsg, parseMsgShow: !!S.parseMsg,
+      // shortlist
+      townOptions: towns.map(t => ({ name: t.name })),
+      onFLabel: setF('label'), onFTown: setF('town'), onFPrice: setF('price', 'num'), onFLease: setF('lease', 'num'),
+      onFMrt: setF('mrtWalk', 'num'), onFFloor: setF('floor'), onFSchool: setF('school1km', 'chk'), onFView: setF('unblocked', 'chk'), onFParents: setF('nearParents', 'chk'),
+      addFlat: () => {
+        const fl = { ...S.f };
+        if (!fl.label.trim()) fl.label = fl.town + ' flat #' + (S.shortlist.length + 1);
+        this.saveList([...S.shortlist, fl]);
+        this.setState(s => ({ f: { ...s.f, label: '' } }));
+      },
+      shortlistEmpty: S.shortlist.length === 0,
+      scoredFlats,
+      // pass / decision log
+      passReason: S.passReason,
+      onPassReason: (e) => this.setState({ passReason: e.target.value }),
+      cancelPass: () => this.setState({ passingIdx: -1, passReason: '' }),
+      hasFlats: S.shortlist.length > 0,
+      hasDecisions: S.decisions.length > 0,
+      decisionRows,
+      // commute matrix
+      workA: S.workA, workB: S.workB,
+      onWorkA: (e) => this.setState({ workA: e.target.value }),
+      onWorkB: (e) => this.setState({ workB: e.target.value }),
+      stationOptions: this.stations().map(s => ({ name: s[0] })).sort((a, b) => a.name.localeCompare(b.name)),
+      commuteRows,
+      // cashflow
+      cfPmtFmt: this.fmt(cfPmt), cfSccFmt: this.fmt(cfScc), cfUtilFmt: this.fmt(cfUtil),
+      cfTaxFmt: this.fmt(cfTax), cfInsFmt: this.fmt(cfIns), cfTotalFmt: this.fmt(cfTotal),
+      cfPctFmt: cfPct.toFixed(0) + '%', cfPctBar: Math.min(100, cfPct * 2),
+      cfPctColor: cfPct > 40 ? '#B0543F' : cfPct > 30 ? '#B07A1F' : '#2E7D46',
+      cfOaFmt: this.fmt(cfOa), cfCoverPct: cfPmt > 0 ? Math.min(100, cfOa / cfPmt * 100).toFixed(0) + '%' : '—',
+      cfCashOutFmt: this.fmt(cfCashOut)
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Flatplan design tokens — see CLAUDE.md / README §Design Tokens
+   ============================================================ */
+@theme {
+  /* Fonts (wired to next/font CSS vars in app/layout.tsx) */
+  --font-sans: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
+
+  /* Surfaces & lines */
+  --color-page: #f4f1ea;
+  --color-card: #fffdf8;
+  --color-card-border: #e5decf;
+  --color-hairline: #eee8da;
+  --color-rule: #ddd6c9;
+  --color-input-border: #d8d0bf;
+  --color-beige: #efe9dc;
+
+  /* Ink & text */
+  --color-ink: #1a1d1f;
+  --color-body: #4a463e;
+  --color-muted: #6b6459;
+  --color-faint: #8c8474;
+  --color-sand: #b4ac9c;
+
+  /* Accent (user-tweakable; alternates #1f6e63, #2a5fdb) */
+  --color-accent: #c8402f;
+  --color-accent-alt-1: #1f6e63;
+  --color-accent-alt-2: #2a5fdb;
+
+  /* Semantic */
+  --color-green: #2e7d46;
+  --color-green-bg: #e3efe6;
+  --color-amber: #b07a1f;
+  --color-red: #b0543f;
+  --color-red-bg: #f6e3de;
+  --color-teal: #2e6e7d;
+  --color-cash-bar: #c9c0ad;
+
+  /* Dark-card palette */
+  --color-dark-text: #f4f1ea;
+  --color-dark-muted: #a39c8e;
+  --color-dark-divider: #33362f;
+  --color-dark-outline: #4a4e45;
+
+  /* Motion */
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Shadows */
+  --shadow-overlay: 0 24px 70px rgba(0, 0, 0, 0.3);
+  --shadow-drawer: -12px 0 40px rgba(0, 0, 0, 0.18);
+  --shadow-lift: 0 2px 10px rgba(26, 29, 31, 0.06);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* Range slider accent (matches prototype) */
+input[type="range"] {
+  accent-color: var(--color-accent);
+}
+
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 2px solid #c8402f33;
+  outline-offset: 1px;
+}
+
+/* Drawer map (Leaflet renders outside Tailwind's reach) */
+.leaflet-container {
+  font-family: var(--font-sans);
+}
+.px-pill {
+  background: #1a1d1f;
+  color: #fff;
+  font: 600 11px var(--font-sans);
+  padding: 2px 7px;
+  border-radius: 10px;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  display: inline-block;
+  transform: translate(-50%, -50%);
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulseDot {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(200, 64, 47, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(200, 64, 47, 0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.4s ease both;
+}
+
+/* Print: show only the share-summary dialog, full width */
+@media print {
+  body {
+    background: #fff;
+  }
+  body * {
+    visibility: hidden;
+  }
+  #print-summary,
+  #print-summary * {
+    visibility: visible;
+  }
+  #print-summary {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    margin: 0 !important;
+    transform: none !important;
+    width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  #print-summary .no-print {
+    display: none !important;
+  }
+}
